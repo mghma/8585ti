@@ -795,31 +795,31 @@
 
   <button class="assistant-launcher" id="assistantLauncher" type="button" aria-controls="assistantPanel" aria-expanded="false">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 10v4m4-8v12m5-15v18m5-13v8m4-5v2"/></svg>
-    <span>Voice tutor</span>
+    <span>Chat with Mosaad</span>
   </button>
   <section class="assistant-panel" id="assistantPanel" role="dialog" aria-labelledby="assistantTitle" hidden>
     <header class="assistant-header">
-      <div class="assistant-avatar" aria-hidden="true">✦</div>
+      <div class="assistant-avatar" aria-hidden="true">M</div>
       <div class="assistant-heading">
-        <strong id="assistantTitle">Voice tutor</strong>
-        <span>Hands-free voice practice</span>
+        <strong id="assistantTitle">Mosaad</strong>
+        <span>Your friend and brother</span>
       </div>
       <select class="assistant-language" id="assistantLanguage" aria-label="Practice language">
         <option value="French">🇫🇷 French</option>
         <option value="Arabic">🇸🇦 Arabic</option>
         <option value="English">🇬🇧 English</option>
       </select>
-      <button class="assistant-close" id="assistantClose" type="button" aria-label="Close voice tutor">×</button>
+      <button class="assistant-close" id="assistantClose" type="button" aria-label="Close conversation with Mosaad">×</button>
     </header>
     <div class="assistant-messages" id="assistantMessages" aria-live="polite">
-      <div class="assistant-message tutor">Choose a language and tap the talk button once. Say a word or phrase, and I’ll explain its meaning and pronunciation. Tap again to stop.</div>
+      <div class="assistant-message tutor">Hey brother, it’s Mosaad. Pick a language and tap the talk button. We can chat, and I’ll explain words naturally as we go.</div>
     </div>
     <div class="assistant-status" id="assistantStatus" role="status">Tap to start a voice chat.</div>
     <form class="assistant-composer" id="assistantForm">
       <button class="assistant-voice-toggle" id="assistantVoiceToggle" type="button" aria-label="Start hands-free voice chat">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 10v4m4-8v12m5-15v18m5-13v8m4-5v2"/></svg>
       </button>
-      <input class="assistant-input" id="assistantInput" type="text" autocomplete="off" placeholder="Or type a message..." aria-label="Message the voice tutor" />
+      <input class="assistant-input" id="assistantInput" type="text" autocomplete="off" placeholder="Or type a message..." aria-label="Message Mosaad" />
       <button class="assistant-send" type="submit" aria-label="Send message">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4z"/></svg>
       </button>
@@ -1190,11 +1190,11 @@
       const matchedWords = explainKnownWords(text);
       const explanation = matchedWords.length
         ? matchedWords.map(word => `${word.word}: ${word.meaning}. Pronounced ${word.pronunciation}.`).join('\n')
-        : `I didn’t find that in my built-in ${activeLanguage} vocabulary yet. Try another common word or phrase and I’ll explain it.`;
-      const reply = `Hey, nice job! I heard “${text}.”\n\n${explanation}`;
+        : `I didn’t catch a word I know in ${activeLanguage} yet. Say another common word, or just tell me what you want to talk about.`;
+      const reply = `Brother, I heard “${text}.”\n\n${explanation}`;
       const spokenExplanation = matchedWords.length
-        ? `Hey, nice job! I heard you say ${text}. ${matchedWords.map(word => `${word.word} means ${word.meaning}. It is pronounced ${word.pronunciation}.`).join(' ')}`
-        : `Hey, I heard you say ${text}. I don’t know that word yet. Here’s a useful phrase: ${phrase.phrase}.`;
+        ? `Brother, I heard you say ${text}. ${matchedWords.map(word => `${word.word} means ${word.meaning}. It is pronounced ${word.pronunciation}.`).join(' ')}`
+        : `Brother, I heard you say ${text}. I don’t know that word yet, but we can work through it together. Here’s a useful phrase: ${phrase.phrase}.`;
       const spokenSegments = [{ text: spokenExplanation, locale: 'en-US' }];
       if (matchedWords.length) {
         matchedWords.forEach(word => spokenSegments.push({ text: word.word, locale: phrase.locale }));
@@ -1220,7 +1220,7 @@
       document.querySelectorAll('.language-card').forEach(card => {
         card.classList.toggle('active', card.dataset.language === language);
       });
-      setAssistantStatus(`Ready to practice ${language}.`);
+      setAssistantStatus(`Ready to chat in ${language}, brother.`);
     }
 
     function stopVoiceSession(message = 'Voice chat stopped.', state = 'ready') {
