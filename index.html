@@ -5,6 +5,12 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="mosaad-api-url" content="" />
+  <meta name="theme-color" content="#755fe2" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Lingua" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="./icons/icon-192.png" />
   <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22><rect width=%2264%22 height=%2264%22 rx=%2216%22 fill=%22%23755fe2%22/><text x=%2232%22 y=%2244%22 text-anchor=%22middle%22 font-size=%2238%22 fill=%22white%22 font-family=%22Arial%22>L</text></svg>" />
   <title>Lingua - Language Learning</title>
   <style>
@@ -138,6 +144,24 @@
     .search svg { width: 17px; }
     .search input { width: 100%; border: 0; outline: 0; background: transparent; color: var(--ink); font-size: 13px; }
     .top-actions { display: flex; align-items: center; gap: 9px; }
+    .install-button {
+      height: 42px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 0 12px;
+      border: 1px solid #ded7ff;
+      border-radius: 12px;
+      background: #fff;
+      color: var(--purple);
+      font-size: 12px;
+      font-weight: 800;
+    }
+    .install-button:hover { background: var(--purple-pale); }
+    .install-button[hidden], .install-hint[hidden] { display: none; }
+    .install-button svg { width: 17px; height: 17px; }
+    .install-hint { margin: 4px 0 0; color: var(--muted); font-size: 12px; }
     .icon-button {
       width: 42px;
       height: 42px;
@@ -607,9 +631,11 @@
       .nav-button { width: 100%; height: 50px; }
       main { padding: 12px 16px 86px; }
       .topbar { height: 48px; }
-      .search { width: min(250px, calc(100vw - 126px)); }
+      .search { width: min(190px, calc(100vw - 200px)); }
       .streak { padding: 0 9px; }
       .streak span:last-child { display: none; }
+      .install-button { width: 38px; height: 38px; padding: 0; }
+      .install-button span { display: none; }
       .greeting { margin: 18px 0 14px; }
       .greeting h1 { font-size: 23px; }
       .hero { grid-template-columns: 1fr 120px; min-height: 170px; }
@@ -676,12 +702,17 @@
           <input type="search" placeholder="Search a word or lesson" />
         </label>
         <div class="top-actions">
+          <button class="install-button" id="installApp" type="button" aria-label="Install Lingua as an app">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3v12m-5-5l5 5 5-5"/><path d="M5 16v4h14v-4"/></svg>
+            <span>Install app</span>
+          </button>
           <div class="streak"><span class="streak-flame">🔥</span><span>12 day streak</span></div>
           <button class="icon-button" aria-label="Notifications">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8a6 6 0 00-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg>
           </button>
         </div>
       </header>
+      <p class="install-hint" id="installHint" role="status" aria-live="polite" hidden></p>
 
       <section class="greeting">
         <h1>Good morning, Alex</h1>
@@ -1043,6 +1074,8 @@
     const assistantVoiceToggle = document.getElementById('assistantVoiceToggle');
     const assistantLanguage = document.getElementById('assistantLanguage');
     let assistantApiUrl = document.querySelector('meta[name="mosaad-api-url"]').content.trim();
+    const installButton = document.getElementById('installApp');
+    const installHint = document.getElementById('installHint');
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
     let activeLanguage = 'French';
     let recognition = null;
@@ -1053,6 +1086,56 @@
     let assistantRequestController = null;
     let speechSequence = 0;
     const conversationHistory = [];
+    let deferredInstallPrompt = null;
+
+    function isInstalledApp() {
+      return window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+    }
+
+    if (isInstalledApp()) installButton.hidden = true;
+
+    window.addEventListener('beforeinstallprompt', event => {
+      event.preventDefault();
+      deferredInstallPrompt = event;
+      installButton.hidden = isInstalledApp();
+      installHint.hidden = true;
+    });
+
+    window.addEventListener('appinstalled', () => {
+      deferredInstallPrompt = null;
+      installButton.hidden = true;
+      installHint.textContent = 'Lingua is installed. Welcome!';
+      installHint.hidden = false;
+    });
+
+    installButton.addEventListener('click', async () => {
+      if (deferredInstallPrompt) {
+        deferredInstallPrompt.prompt();
+        const choice = await deferredInstallPrompt.userChoice;
+        deferredInstallPrompt = null;
+        if (choice.outcome === 'accepted') {
+          installButton.hidden = true;
+          installHint.textContent = 'Lingua is installing.';
+          installHint.hidden = false;
+        }
+        return;
+      }
+
+      const isAppleMobile = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+        (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+      installHint.textContent = isAppleMobile
+        ? 'To install on iPhone or iPad: tap Share, then choose “Add to Home Screen”.'
+        : 'Open your browser menu and choose “Install app” or “Add to Home Screen”.';
+      installHint.hidden = false;
+    });
+
+    if ('serviceWorker' in navigator && window.isSecureContext) {
+      navigator.serviceWorker.register('./service-worker.js').catch(error => {
+        console.error('Could not register the Lingua offline service worker.', error);
+        installHint.textContent = 'Offline support could not be enabled in this browser.';
+        installHint.hidden = false;
+      });
+    }
 
     function setAssistantStatus(message, state = 'ready') {
       assistantStatus.textContent = message;
