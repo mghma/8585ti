@@ -365,6 +365,70 @@
     .bar.active { background: var(--purple); }
     .day { height: 11px; color: #9b9da4; font-size: 9px; }
 
+    .dictionary-view[hidden] { display: none; }
+    .dictionary-view { padding-top: 24px; }
+    .dictionary-intro { margin-bottom: 22px; }
+    .dictionary-intro h1 { margin: 0 0 6px; font-size: 27px; letter-spacing: -.7px; }
+    .dictionary-intro p { margin: 0; color: var(--muted); font-size: 13px; }
+    .dictionary-toolbar { display: grid; gap: 14px; margin-bottom: 18px; }
+    .dictionary-search {
+      width: 100%;
+      height: 46px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 0 14px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: #fff;
+      color: #9a9da5;
+    }
+    .dictionary-search svg { width: 18px; flex: 0 0 auto; }
+    .dictionary-search input { width: 100%; border: 0; outline: 0; color: var(--ink); background: transparent; font-size: 13px; }
+    .dictionary-categories { display: flex; gap: 8px; overflow-x: auto; padding: 1px 1px 5px; }
+    .dictionary-category {
+      flex: 0 0 auto;
+      height: 34px;
+      padding: 0 12px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: #fff;
+      color: #686a74;
+      font-size: 11px;
+      font-weight: 750;
+    }
+    .dictionary-category.active { border-color: var(--purple); background: var(--purple); color: #fff; }
+    .dictionary-result-count { margin: 0 0 11px; color: var(--muted); font-size: 11px; }
+    .dictionary-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .dictionary-card {
+      min-width: 0;
+      min-height: 88px;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 36px;
+      align-items: center;
+      gap: 10px;
+      padding: 14px 15px;
+      border: 1px solid var(--line);
+      border-radius: 13px;
+      background: #fff;
+      box-shadow: 0 5px 15px rgba(31, 29, 43, .025);
+    }
+    .dictionary-arabic { margin: 0 0 3px; color: var(--ink); font-family: "Noto Naskh Arabic", "Noto Sans Arabic", Tahoma, sans-serif; font-size: 21px; line-height: 1.4; }
+    .dictionary-english { color: #4c4e58; font-size: 12px; font-weight: 700; }
+    .dictionary-transliteration { margin-top: 4px; color: var(--muted); font-size: 10px; }
+    .dictionary-audio {
+      width: 36px;
+      height: 36px;
+      display: grid;
+      place-items: center;
+      border: 0;
+      border-radius: 11px;
+      background: var(--green-pale);
+      color: #208b69;
+      font-size: 15px;
+    }
+    .dictionary-empty { grid-column: 1 / -1; padding: 30px 15px; border: 1px dashed var(--line); border-radius: 13px; color: var(--muted); text-align: center; font-size: 13px; }
+
     .assistant-launcher {
       position: fixed;
       z-index: 30;
@@ -536,6 +600,7 @@
       .hero h2 { font-size: 20px; }
       .hero-art { transform: scale(.72); transform-origin: right center; }
       .language-grid { grid-template-columns: 1fr; }
+      .dictionary-grid { grid-template-columns: 1fr; }
       .lower-grid { grid-template-columns: 1fr; }
       .assistant-launcher { right: 16px; bottom: 78px; height: 48px; }
       .assistant-panel { right: 16px; bottom: 136px; height: min(500px, calc(100vh - 160px)); }
@@ -587,6 +652,7 @@
     </aside>
 
     <main>
+      <div id="dashboardView">
       <header class="topbar">
         <label class="search">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M16 16l5 5"/></svg>
@@ -707,6 +773,22 @@
           </div>
         </div>
       </section>
+      </div>
+      <section class="dictionary-view" id="dictionaryView" hidden>
+        <div class="dictionary-intro">
+          <h1>Arabic word library</h1>
+          <p>100 useful Modern Standard Arabic words, with pronunciation and English meanings.</p>
+        </div>
+        <div class="dictionary-toolbar">
+          <label class="dictionary-search">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M16 16l5 5"/></svg>
+            <input id="dictionarySearch" type="search" placeholder="Search Arabic, transliteration, or English" autocomplete="off" />
+          </label>
+          <div class="dictionary-categories" id="dictionaryCategories" aria-label="Filter words by topic"></div>
+        </div>
+        <p class="dictionary-result-count" id="dictionaryResultCount" aria-live="polite"></p>
+        <div class="dictionary-grid" id="dictionaryGrid"></div>
+      </section>
     </main>
   </div>
 
@@ -744,6 +826,193 @@
   </section>
 
   <script>
+    const arabicWords = [
+      { arabic: 'مرحبًا', transliteration: 'marhaban', meaning: 'hello', category: 'Greetings' },
+      { arabic: 'أهلًا', transliteration: 'ahlan', meaning: 'welcome; hello', category: 'Greetings' },
+      { arabic: 'صباح الخير', transliteration: 'sabah al-khayr', meaning: 'good morning', category: 'Greetings' },
+      { arabic: 'مساء الخير', transliteration: 'masa al-khayr', meaning: 'good evening', category: 'Greetings' },
+      { arabic: 'مع السلامة', transliteration: 'maa as-salama', meaning: 'goodbye', category: 'Greetings' },
+      { arabic: 'شكرًا', transliteration: 'shukran', meaning: 'thank you', category: 'Greetings' },
+      { arabic: 'من فضلك', transliteration: 'min fadlik', meaning: 'please', category: 'Greetings' },
+      { arabic: 'عفوًا', transliteration: 'afwan', meaning: 'you are welcome; excuse me', category: 'Greetings' },
+      { arabic: 'نعم', transliteration: "na'am", meaning: 'yes', category: 'Greetings' },
+      { arabic: 'لا', transliteration: 'la', meaning: 'no', category: 'Greetings' },
+      { arabic: 'أنا', transliteration: 'ana', meaning: 'I; me', category: 'Pronouns & questions' },
+      { arabic: 'أنتَ', transliteration: 'anta', meaning: 'you (masculine)', category: 'Pronouns & questions' },
+      { arabic: 'أنتِ', transliteration: 'anti', meaning: 'you (feminine)', category: 'Pronouns & questions' },
+      { arabic: 'هو', transliteration: 'huwa', meaning: 'he; it (masculine)', category: 'Pronouns & questions' },
+      { arabic: 'هي', transliteration: 'hiya', meaning: 'she; it (feminine)', category: 'Pronouns & questions' },
+      { arabic: 'نحن', transliteration: 'nahnu', meaning: 'we; us', category: 'Pronouns & questions' },
+      { arabic: 'أنتم', transliteration: 'antum', meaning: 'you (plural)', category: 'Pronouns & questions' },
+      { arabic: 'هم', transliteration: 'hum', meaning: 'they (masculine or mixed)', category: 'Pronouns & questions' },
+      { arabic: 'هذا', transliteration: 'hadha', meaning: 'this (masculine)', category: 'Pronouns & questions' },
+      { arabic: 'هذه', transliteration: 'hadhihi', meaning: 'this (feminine)', category: 'Pronouns & questions' },
+      { arabic: 'ماذا', transliteration: 'madha', meaning: 'what', category: 'Pronouns & questions' },
+      { arabic: 'من', transliteration: 'man', meaning: 'who', category: 'Pronouns & questions' },
+      { arabic: 'أين', transliteration: 'ayna', meaning: 'where', category: 'Pronouns & questions' },
+      { arabic: 'كم', transliteration: 'kam', meaning: 'how many; how much', category: 'Pronouns & questions' },
+      { arabic: 'شخص', transliteration: 'shakhs', meaning: 'person', category: 'People & family' },
+      { arabic: 'رجل', transliteration: 'rajul', meaning: 'man', category: 'People & family' },
+      { arabic: 'امرأة', transliteration: "imra'a", meaning: 'woman', category: 'People & family' },
+      { arabic: 'طفل', transliteration: 'tifl', meaning: 'child', category: 'People & family' },
+      { arabic: 'عائلة', transliteration: "aa'ila", meaning: 'family', category: 'People & family' },
+      { arabic: 'أم', transliteration: 'umm', meaning: 'mother', category: 'People & family' },
+      { arabic: 'أب', transliteration: 'ab', meaning: 'father', category: 'People & family' },
+      { arabic: 'أخ', transliteration: 'akh', meaning: 'brother', category: 'People & family' },
+      { arabic: 'أخت', transliteration: 'ukht', meaning: 'sister', category: 'People & family' },
+      { arabic: 'صديق', transliteration: 'sadiq', meaning: 'friend (masculine)', category: 'People & family' },
+      { arabic: 'ماء', transliteration: 'maa', meaning: 'water', category: 'Food & drink' },
+      { arabic: 'خبز', transliteration: 'khubz', meaning: 'bread', category: 'Food & drink' },
+      { arabic: 'أرز', transliteration: 'ruz', meaning: 'rice', category: 'Food & drink' },
+      { arabic: 'حليب', transliteration: 'halib', meaning: 'milk', category: 'Food & drink' },
+      { arabic: 'قهوة', transliteration: 'qahwa', meaning: 'coffee', category: 'Food & drink' },
+      { arabic: 'شاي', transliteration: 'shay', meaning: 'tea', category: 'Food & drink' },
+      { arabic: 'تفاح', transliteration: 'tuffah', meaning: 'apples', category: 'Food & drink' },
+      { arabic: 'برتقال', transliteration: 'burtuqal', meaning: 'orange', category: 'Food & drink' },
+      { arabic: 'طعام', transliteration: "ta'am", meaning: 'food', category: 'Food & drink' },
+      { arabic: 'لحم', transliteration: 'lahm', meaning: 'meat', category: 'Food & drink' },
+      { arabic: 'دجاج', transliteration: 'dajaj', meaning: 'chicken', category: 'Food & drink' },
+      { arabic: 'سمك', transliteration: 'samak', meaning: 'fish', category: 'Food & drink' },
+      { arabic: 'بيت', transliteration: 'bayt', meaning: 'house; home', category: 'Places & travel' },
+      { arabic: 'مدرسة', transliteration: 'madrasa', meaning: 'school', category: 'Places & travel' },
+      { arabic: 'مطعم', transliteration: 'matam', meaning: 'restaurant', category: 'Places & travel' },
+      { arabic: 'فندق', transliteration: 'funduq', meaning: 'hotel', category: 'Places & travel' },
+      { arabic: 'مطار', transliteration: 'matar', meaning: 'airport', category: 'Places & travel' },
+      { arabic: 'محطة', transliteration: 'mahattah', meaning: 'station', category: 'Places & travel' },
+      { arabic: 'شارع', transliteration: "shari'", meaning: 'street', category: 'Places & travel' },
+      { arabic: 'مدينة', transliteration: 'madina', meaning: 'city', category: 'Places & travel' },
+      { arabic: 'بلد', transliteration: 'balad', meaning: 'country; town', category: 'Places & travel' },
+      { arabic: 'سيارة', transliteration: 'sayyara', meaning: 'car', category: 'Places & travel' },
+      { arabic: 'قطار', transliteration: 'qitar', meaning: 'train', category: 'Places & travel' },
+      { arabic: 'تذكرة', transliteration: 'tadhkira', meaning: 'ticket', category: 'Places & travel' },
+      { arabic: 'واحد', transliteration: 'wahid', meaning: 'one', category: 'Numbers' },
+      { arabic: 'اثنان', transliteration: 'ithnan', meaning: 'two', category: 'Numbers' },
+      { arabic: 'ثلاثة', transliteration: 'thalatha', meaning: 'three', category: 'Numbers' },
+      { arabic: 'أربعة', transliteration: "arba'a", meaning: 'four', category: 'Numbers' },
+      { arabic: 'خمسة', transliteration: 'khamsa', meaning: 'five', category: 'Numbers' },
+      { arabic: 'ستة', transliteration: 'sitta', meaning: 'six', category: 'Numbers' },
+      { arabic: 'سبعة', transliteration: "sab'a", meaning: 'seven', category: 'Numbers' },
+      { arabic: 'ثمانية', transliteration: 'thamaniya', meaning: 'eight', category: 'Numbers' },
+      { arabic: 'تسعة', transliteration: "tis'a", meaning: 'nine', category: 'Numbers' },
+      { arabic: 'عشرة', transliteration: 'ashara', meaning: 'ten', category: 'Numbers' },
+      { arabic: 'اليوم', transliteration: 'al-yawm', meaning: 'today', category: 'Time' },
+      { arabic: 'غدًا', transliteration: 'ghadan', meaning: 'tomorrow', category: 'Time' },
+      { arabic: 'أمس', transliteration: 'ams', meaning: 'yesterday', category: 'Time' },
+      { arabic: 'الآن', transliteration: 'al-an', meaning: 'now', category: 'Time' },
+      { arabic: 'صباح', transliteration: 'sabah', meaning: 'morning', category: 'Time' },
+      { arabic: 'مساء', transliteration: 'masa', meaning: 'evening', category: 'Time' },
+      { arabic: 'يوم', transliteration: 'yawm', meaning: 'day', category: 'Time' },
+      { arabic: 'أسبوع', transliteration: "usbu'", meaning: 'week', category: 'Time' },
+      { arabic: 'وقت', transliteration: 'waqt', meaning: 'time', category: 'Time' },
+      { arabic: 'ساعة', transliteration: "sa'a", meaning: 'hour; clock', category: 'Time' },
+      { arabic: 'أريد', transliteration: 'urid', meaning: 'I want', category: 'Common verbs' },
+      { arabic: 'أحتاج', transliteration: 'ahtaj', meaning: 'I need', category: 'Common verbs' },
+      { arabic: 'أعرف', transliteration: "a'rif", meaning: 'I know', category: 'Common verbs' },
+      { arabic: 'أفهم', transliteration: 'afham', meaning: 'I understand', category: 'Common verbs' },
+      { arabic: 'أتكلم', transliteration: 'atakallam', meaning: 'I speak', category: 'Common verbs' },
+      { arabic: 'أذهب', transliteration: 'adhhab', meaning: 'I go', category: 'Common verbs' },
+      { arabic: 'آكل', transliteration: 'akul', meaning: 'I eat', category: 'Common verbs' },
+      { arabic: 'أشرب', transliteration: 'ashrab', meaning: 'I drink', category: 'Common verbs' },
+      { arabic: 'أقرأ', transliteration: 'aqra', meaning: 'I read', category: 'Common verbs' },
+      { arabic: 'أكتب', transliteration: 'aktub', meaning: 'I write', category: 'Common verbs' },
+      { arabic: 'أسمع', transliteration: "asma'", meaning: 'I hear; I listen', category: 'Common verbs' },
+      { arabic: 'أحب', transliteration: 'uhibb', meaning: 'I like; I love', category: 'Common verbs' },
+      { arabic: 'كبير', transliteration: 'kabir', meaning: 'big; large', category: 'Adjectives' },
+      { arabic: 'صغير', transliteration: 'saghir', meaning: 'small', category: 'Adjectives' },
+      { arabic: 'جميل', transliteration: 'jamil', meaning: 'beautiful; nice', category: 'Adjectives' },
+      { arabic: 'جيد', transliteration: 'jayyid', meaning: 'good', category: 'Adjectives' },
+      { arabic: 'سيئ', transliteration: 'sayyi', meaning: 'bad', category: 'Adjectives' },
+      { arabic: 'جديد', transliteration: 'jadid', meaning: 'new', category: 'Adjectives' },
+      { arabic: 'قديم', transliteration: 'qadim', meaning: 'old', category: 'Adjectives' },
+      { arabic: 'سهل', transliteration: 'sahl', meaning: 'easy', category: 'Adjectives' },
+      { arabic: 'صعب', transliteration: "sa'b", meaning: 'difficult', category: 'Adjectives' },
+      { arabic: 'سريع', transliteration: "sari'", meaning: 'fast', category: 'Adjectives' }
+    ];
+    const dictionaryView = document.getElementById('dictionaryView');
+    const dashboardView = document.getElementById('dashboardView');
+    const dictionaryGrid = document.getElementById('dictionaryGrid');
+    const dictionarySearch = document.getElementById('dictionarySearch');
+    const dictionaryCategories = document.getElementById('dictionaryCategories');
+    const dictionaryResultCount = document.getElementById('dictionaryResultCount');
+    let activeDictionaryCategory = 'All topics';
+
+    function renderArabicDictionary() {
+      const query = dictionarySearch.value.trim().toLocaleLowerCase();
+      const filteredWords = arabicWords.filter(word => {
+        const matchesCategory = activeDictionaryCategory === 'All topics' || word.category === activeDictionaryCategory;
+        const matchesSearch = !query || `${word.arabic} ${word.transliteration} ${word.meaning} ${word.category}`.toLocaleLowerCase().includes(query);
+        return matchesCategory && matchesSearch;
+      });
+      dictionaryResultCount.textContent = `${filteredWords.length} of ${arabicWords.length} words`;
+      dictionaryGrid.replaceChildren();
+
+      if (!filteredWords.length) {
+        const emptyState = document.createElement('p');
+        emptyState.className = 'dictionary-empty';
+        emptyState.textContent = 'No words match your search. Try another spelling or topic.';
+        dictionaryGrid.append(emptyState);
+        return;
+      }
+
+      filteredWords.forEach(word => {
+        const card = document.createElement('article');
+        card.className = 'dictionary-card';
+        const details = document.createElement('div');
+        const arabic = document.createElement('p');
+        arabic.className = 'dictionary-arabic';
+        arabic.lang = 'ar';
+        arabic.dir = 'rtl';
+        arabic.textContent = word.arabic;
+        const meaning = document.createElement('div');
+        meaning.className = 'dictionary-english';
+        meaning.textContent = word.meaning;
+        const transliteration = document.createElement('div');
+        transliteration.className = 'dictionary-transliteration';
+        transliteration.textContent = `${word.transliteration} · ${word.category}`;
+        details.append(arabic, meaning, transliteration);
+        const audio = document.createElement('button');
+        audio.className = 'dictionary-audio';
+        audio.type = 'button';
+        audio.textContent = '▶';
+        audio.setAttribute('aria-label', `Hear ${word.arabic}`);
+        audio.addEventListener('click', () => {
+          if (!('speechSynthesis' in window)) {
+            dictionaryResultCount.textContent = 'Speech playback is not available in this browser.';
+            return;
+          }
+          window.speechSynthesis.cancel();
+          const utterance = new SpeechSynthesisUtterance(word.arabic);
+          utterance.lang = 'ar-SA';
+          const arabicVoice = window.speechSynthesis.getVoices().find(voice => voice.lang.toLowerCase().startsWith('ar'));
+          if (arabicVoice) utterance.voice = arabicVoice;
+          window.speechSynthesis.speak(utterance);
+        });
+        card.append(details, audio);
+        dictionaryGrid.append(card);
+      });
+    }
+
+    const dictionaryTopics = ['All topics', ...new Set(arabicWords.map(word => word.category))];
+    dictionaryTopics.forEach(topic => {
+      const button = document.createElement('button');
+      button.className = `dictionary-category${topic === activeDictionaryCategory ? ' active' : ''}`;
+      button.type = 'button';
+      button.textContent = topic === 'All topics' ? `All ${arabicWords.length}` : topic;
+      button.setAttribute('aria-pressed', String(topic === activeDictionaryCategory));
+      button.addEventListener('click', () => {
+        activeDictionaryCategory = topic;
+        dictionaryCategories.querySelectorAll('.dictionary-category').forEach(categoryButton => {
+          const isActive = categoryButton === button;
+          categoryButton.classList.toggle('active', isActive);
+          categoryButton.setAttribute('aria-pressed', String(isActive));
+        });
+        renderArabicDictionary();
+      });
+      dictionaryCategories.append(button);
+    });
+    dictionarySearch.addEventListener('input', renderArabicDictionary);
+    renderArabicDictionary();
+
     const languageSpeech = {
       French: { locale: 'fr-FR', phrase: 'Bonjour, comment ça va ?', meaning: 'Hello, how are you?' },
       Arabic: { locale: 'ar-SA', phrase: 'مرحبًا، كيف حالك؟', meaning: 'Hello, how are you?' },
@@ -910,6 +1179,10 @@
       button.addEventListener('click', () => {
         document.querySelectorAll('.nav-button').forEach(item => item.classList.remove('active'));
         button.classList.add('active');
+        const showingDictionary = button.dataset.view === 'Dictionary';
+        dashboardView.hidden = showingDictionary;
+        dictionaryView.hidden = !showingDictionary;
+        if (showingDictionary) dictionarySearch.focus();
       });
     });
 
