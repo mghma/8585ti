@@ -365,6 +365,148 @@
     .bar.active { background: var(--purple); }
     .day { height: 11px; color: #9b9da4; font-size: 9px; }
 
+    .assistant-launcher {
+      position: fixed;
+      z-index: 30;
+      right: 25px;
+      bottom: 24px;
+      height: 52px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 0 18px;
+      border: 0;
+      border-radius: 999px;
+      background: var(--purple);
+      color: #fff;
+      box-shadow: 0 10px 24px rgba(80, 61, 176, .3);
+      font-size: 13px;
+      font-weight: 800;
+    }
+    .assistant-launcher svg { width: 20px; height: 20px; }
+    .assistant-launcher:hover { background: #654ed2; }
+    .assistant-panel {
+      position: fixed;
+      z-index: 31;
+      right: 25px;
+      bottom: 88px;
+      width: min(370px, calc(100vw - 32px));
+      height: min(500px, calc(100vh - 125px));
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      background: #fff;
+      box-shadow: 0 18px 55px rgba(31, 29, 43, .2);
+    }
+    .assistant-panel[hidden] { display: none; }
+    .assistant-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 15px;
+      border-bottom: 1px solid var(--line);
+    }
+    .assistant-avatar {
+      width: 38px;
+      height: 38px;
+      display: grid;
+      place-items: center;
+      flex: 0 0 auto;
+      border-radius: 12px;
+      background: var(--purple-pale);
+      color: var(--purple);
+      font-size: 20px;
+    }
+    .assistant-heading { min-width: 0; flex: 1; }
+    .assistant-heading strong { display: block; font-size: 14px; }
+    .assistant-heading span { display: block; margin-top: 3px; color: var(--muted); font-size: 11px; }
+    .assistant-language {
+      max-width: 96px;
+      height: 34px;
+      padding: 0 8px;
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      background: #fff;
+      color: var(--ink);
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .assistant-close {
+      width: 30px;
+      height: 30px;
+      border: 0;
+      border-radius: 8px;
+      background: transparent;
+      color: #858791;
+      font-size: 20px;
+    }
+    .assistant-close:hover { background: #f5f5f7; }
+    .assistant-messages {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      overflow: auto;
+      padding: 16px;
+    }
+    .assistant-message {
+      max-width: 88%;
+      padding: 11px 12px;
+      border-radius: 13px;
+      font-size: 13px;
+      line-height: 1.5;
+      overflow-wrap: anywhere;
+      white-space: pre-wrap;
+    }
+    .assistant-message.tutor { align-self: flex-start; border-bottom-left-radius: 4px; background: #f3f1fc; color: #353044; }
+    .assistant-message.learner { align-self: flex-end; border-bottom-right-radius: 4px; background: var(--purple); color: #fff; }
+    .assistant-speak {
+      display: block;
+      margin-top: 8px;
+      padding: 0;
+      border: 0;
+      background: transparent;
+      color: var(--purple);
+      font-size: 11px;
+      font-weight: 800;
+    }
+    .assistant-status { min-height: 18px; padding: 0 15px 7px; color: var(--muted); font-size: 11px; }
+    .assistant-status[data-state="error"] { color: #bb4b4b; }
+    .assistant-composer {
+      display: grid;
+      grid-template-columns: 42px minmax(0, 1fr) 42px;
+      gap: 8px;
+      padding: 12px;
+      border-top: 1px solid var(--line);
+    }
+    .assistant-input {
+      min-width: 0;
+      height: 42px;
+      padding: 0 12px;
+      border: 1px solid var(--line);
+      border-radius: 11px;
+      outline: 0;
+      font-size: 12px;
+    }
+    .assistant-input:focus { border-color: #b7aaff; box-shadow: 0 0 0 3px var(--purple-pale); }
+    .assistant-mic, .assistant-send {
+      display: grid;
+      place-items: center;
+      width: 42px;
+      height: 42px;
+      border: 0;
+      border-radius: 11px;
+      background: var(--purple-pale);
+      color: var(--purple);
+    }
+    .assistant-mic svg, .assistant-send svg { width: 19px; height: 19px; }
+    .assistant-mic.listening { background: #ffe8e8; color: #d84a4a; animation: mic-pulse 1.2s ease-in-out infinite; }
+    .assistant-mic:disabled { cursor: not-allowed; opacity: .45; }
+    .assistant-send { background: var(--purple); color: #fff; }
+    @keyframes mic-pulse { 50% { box-shadow: 0 0 0 5px rgba(216, 74, 74, .13); } }
+
     .mobile-menu { display: none; }
     @media (max-width: 980px) {
       .shell { grid-template-columns: 78px minmax(0,1fr); }
@@ -395,6 +537,8 @@
       .hero-art { transform: scale(.72); transform-origin: right center; }
       .language-grid { grid-template-columns: 1fr; }
       .lower-grid { grid-template-columns: 1fr; }
+      .assistant-launcher { right: 16px; bottom: 78px; height: 48px; }
+      .assistant-panel { right: 16px; bottom: 136px; height: min(500px, calc(100vh - 160px)); }
     }
   </style>
 </head>
@@ -566,7 +710,202 @@
     </main>
   </div>
 
+  <button class="assistant-launcher" id="assistantLauncher" type="button" aria-controls="assistantPanel" aria-expanded="false">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0014 0M12 17v5m-4 0h8"/></svg>
+    <span>Voice tutor</span>
+  </button>
+  <section class="assistant-panel" id="assistantPanel" role="dialog" aria-labelledby="assistantTitle" hidden>
+    <header class="assistant-header">
+      <div class="assistant-avatar" aria-hidden="true">✦</div>
+      <div class="assistant-heading">
+        <strong id="assistantTitle">Voice tutor</strong>
+        <span>Practice speaking out loud</span>
+      </div>
+      <select class="assistant-language" id="assistantLanguage" aria-label="Practice language">
+        <option value="French">🇫🇷 French</option>
+        <option value="Arabic">🇸🇦 Arabic</option>
+        <option value="English">🇬🇧 English</option>
+      </select>
+      <button class="assistant-close" id="assistantClose" type="button" aria-label="Close voice tutor">×</button>
+    </header>
+    <div class="assistant-messages" id="assistantMessages" aria-live="polite">
+      <div class="assistant-message tutor">Hi! Choose a language, then tap the mic to practice speaking or type a message.</div>
+    </div>
+    <div class="assistant-status" id="assistantStatus" role="status">Ready when you are.</div>
+    <form class="assistant-composer" id="assistantForm">
+      <button class="assistant-mic" id="assistantMic" type="button" aria-label="Start speaking">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0014 0M12 17v5m-4 0h8"/></svg>
+      </button>
+      <input class="assistant-input" id="assistantInput" type="text" autocomplete="off" placeholder="Type a message..." aria-label="Message the voice tutor" />
+      <button class="assistant-send" type="submit" aria-label="Send message">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4z"/></svg>
+      </button>
+    </form>
+  </section>
+
   <script>
+    const languageSpeech = {
+      French: { locale: 'fr-FR', phrase: 'Bonjour, comment ça va ?', meaning: 'Hello, how are you?' },
+      Arabic: { locale: 'ar-SA', phrase: 'مرحبًا، كيف حالك؟', meaning: 'Hello, how are you?' },
+      English: { locale: 'en-US', phrase: 'Hello, how are you?', meaning: 'A friendly greeting to start a conversation.' }
+    };
+    const assistantPanel = document.getElementById('assistantPanel');
+    const assistantLauncher = document.getElementById('assistantLauncher');
+    const assistantMessages = document.getElementById('assistantMessages');
+    const assistantStatus = document.getElementById('assistantStatus');
+    const assistantInput = document.getElementById('assistantInput');
+    const assistantMic = document.getElementById('assistantMic');
+    const assistantLanguage = document.getElementById('assistantLanguage');
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    let activeLanguage = 'French';
+    let recognition = null;
+    let listening = false;
+
+    function setAssistantStatus(message, state = 'ready') {
+      assistantStatus.textContent = message;
+      assistantStatus.dataset.state = state;
+    }
+
+    function addAssistantMessage(kind, text, phraseToSpeak = '') {
+      const message = document.createElement('div');
+      message.className = `assistant-message ${kind}`;
+      message.dir = 'auto';
+      message.append(document.createTextNode(text));
+      if (phraseToSpeak && 'speechSynthesis' in window) {
+        const speakButton = document.createElement('button');
+        speakButton.className = 'assistant-speak';
+        speakButton.type = 'button';
+        speakButton.textContent = '▶ Hear phrase';
+        speakButton.addEventListener('click', () => speakPhrase(phraseToSpeak));
+        message.append(speakButton);
+      }
+      assistantMessages.append(message);
+      assistantMessages.scrollTop = assistantMessages.scrollHeight;
+    }
+
+    function speakPhrase(text) {
+      if (!('speechSynthesis' in window)) {
+        setAssistantStatus('Speech playback is not available in this browser.', 'error');
+        return;
+      }
+      window.speechSynthesis.cancel();
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.lang = languageSpeech[activeLanguage].locale;
+      const matchingVoice = window.speechSynthesis.getVoices().find(voice =>
+        voice.lang.toLowerCase().startsWith(utterance.lang.slice(0, 2).toLowerCase())
+      );
+      if (matchingVoice) utterance.voice = matchingVoice;
+      utterance.onerror = () => setAssistantStatus('Could not play audio. Try again or check your device volume.', 'error');
+      window.speechSynthesis.speak(utterance);
+      setAssistantStatus(`Speaking in ${activeLanguage}…`);
+    }
+
+    function replyToLearner(text) {
+      const phrase = languageSpeech[activeLanguage];
+      const asksForMeaning = /\b(translate|meaning|mean|what does)\b/i.test(text) || /ترجم|معنى/.test(text);
+      const reply = asksForMeaning
+        ? `“${phrase.phrase}” means: ${phrase.meaning}`
+        : `Nice practice! I heard “${text}”. Now try saying: ${phrase.phrase} (${phrase.meaning})`;
+      addAssistantMessage('tutor', reply, phrase.phrase);
+      setAssistantStatus('Tap “Hear phrase” to listen, then try repeating it.');
+    }
+
+    function handleLearnerMessage(text) {
+      const cleanText = text.trim();
+      if (!cleanText) return;
+      addAssistantMessage('learner', cleanText);
+      assistantInput.value = '';
+      replyToLearner(cleanText);
+    }
+
+    function updateAssistantLanguage(language) {
+      activeLanguage = language;
+      assistantLanguage.value = language;
+      document.querySelectorAll('.language-card').forEach(card => {
+        card.classList.toggle('active', card.dataset.language === language);
+      });
+      setAssistantStatus(`Ready to practice ${language}.`);
+    }
+
+    function stopListening() {
+      if (recognition && listening) recognition.stop();
+    }
+
+    assistantLauncher.addEventListener('click', () => {
+      const isOpening = assistantPanel.hidden;
+      assistantPanel.hidden = !isOpening;
+      assistantLauncher.setAttribute('aria-expanded', String(isOpening));
+      if (isOpening) assistantInput.focus();
+      else stopListening();
+    });
+
+    document.getElementById('assistantClose').addEventListener('click', () => {
+      assistantPanel.hidden = true;
+      assistantLauncher.setAttribute('aria-expanded', 'false');
+      stopListening();
+      assistantLauncher.focus();
+    });
+
+    assistantLanguage.addEventListener('change', () => updateAssistantLanguage(assistantLanguage.value));
+
+    document.getElementById('assistantForm').addEventListener('submit', event => {
+      event.preventDefault();
+      handleLearnerMessage(assistantInput.value);
+    });
+
+    document.querySelectorAll('.language-card').forEach(card => {
+      card.addEventListener('click', () => updateAssistantLanguage(card.dataset.language));
+    });
+
+    assistantMic.addEventListener('click', () => {
+      if (!SpeechRecognition) {
+        setAssistantStatus('Voice input is not supported here. Type a message instead.', 'error');
+        return;
+      }
+      if (listening) {
+        stopListening();
+        return;
+      }
+      recognition = new SpeechRecognition();
+      recognition.lang = languageSpeech[activeLanguage].locale;
+      recognition.interimResults = false;
+      recognition.maxAlternatives = 1;
+      recognition.onstart = () => {
+        listening = true;
+        assistantMic.classList.add('listening');
+        assistantMic.setAttribute('aria-label', 'Stop speaking');
+        setAssistantStatus(`Listening in ${activeLanguage}…`);
+      };
+      recognition.onresult = event => {
+        const transcript = event.results[0][0].transcript;
+        handleLearnerMessage(transcript);
+      };
+      recognition.onerror = event => {
+        const messages = {
+          'not-allowed': 'Microphone access was blocked. Allow microphone access or type a message.',
+          'no-speech': 'I did not hear anything. Try again or type a message.',
+          'audio-capture': 'No microphone was found. Connect a microphone or type a message.',
+          network: 'Voice recognition needs a network connection. Type a message instead.'
+        };
+        setAssistantStatus(messages[event.error] || `Voice input failed (${event.error}). You can type a message instead.`, 'error');
+      };
+      recognition.onend = () => {
+        listening = false;
+        assistantMic.classList.remove('listening');
+        assistantMic.setAttribute('aria-label', 'Start speaking');
+      };
+      try {
+        recognition.start();
+      } catch (error) {
+        setAssistantStatus(`Could not start voice input: ${error.message}`, 'error');
+      }
+    });
+
+    if (!SpeechRecognition) {
+      assistantMic.disabled = true;
+      assistantMic.setAttribute('aria-label', 'Voice input is not supported; type a message instead');
+    }
+
     document.querySelectorAll('.nav-button').forEach(button => {
       button.addEventListener('click', () => {
         document.querySelectorAll('.nav-button').forEach(item => item.classList.remove('active'));
