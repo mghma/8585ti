@@ -555,7 +555,7 @@
       font-size: 12px;
     }
     .assistant-input:focus { border-color: #b7aaff; box-shadow: 0 0 0 3px var(--purple-pale); }
-    .assistant-mic, .assistant-send {
+    .assistant-voice-toggle, .assistant-send {
       display: grid;
       place-items: center;
       width: 42px;
@@ -565,12 +565,12 @@
       background: var(--purple-pale);
       color: var(--purple);
     }
-    .assistant-mic svg, .assistant-send svg { width: 19px; height: 19px; }
-    .assistant-mic.listening { background: #ffe8e8; color: #d84a4a; animation: mic-pulse 1.2s ease-in-out infinite; }
-    .assistant-mic.conversation-active { background: var(--green-pale); color: #208b69; }
-    .assistant-mic:disabled { cursor: not-allowed; opacity: .45; }
+    .assistant-voice-toggle svg, .assistant-send svg { width: 19px; height: 19px; }
+    .assistant-voice-toggle.listening { background: #ffe8e8; color: #d84a4a; animation: talk-pulse 1.2s ease-in-out infinite; }
+    .assistant-voice-toggle.conversation-active { background: var(--green-pale); color: #208b69; }
+    .assistant-voice-toggle:disabled { cursor: not-allowed; opacity: .45; }
     .assistant-send { background: var(--purple); color: #fff; }
-    @keyframes mic-pulse { 50% { box-shadow: 0 0 0 5px rgba(216, 74, 74, .13); } }
+    @keyframes talk-pulse { 50% { box-shadow: 0 0 0 5px rgba(216, 74, 74, .13); } }
 
     .mobile-menu { display: none; }
     @media (max-width: 980px) {
@@ -794,7 +794,7 @@
   </div>
 
   <button class="assistant-launcher" id="assistantLauncher" type="button" aria-controls="assistantPanel" aria-expanded="false">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0014 0M12 17v5m-4 0h8"/></svg>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 10v4m4-8v12m5-15v18m5-13v8m4-5v2"/></svg>
     <span>Voice tutor</span>
   </button>
   <section class="assistant-panel" id="assistantPanel" role="dialog" aria-labelledby="assistantTitle" hidden>
@@ -812,12 +812,12 @@
       <button class="assistant-close" id="assistantClose" type="button" aria-label="Close voice tutor">×</button>
     </header>
     <div class="assistant-messages" id="assistantMessages" aria-live="polite">
-      <div class="assistant-message tutor">Hi! Choose a language and tap the mic once to start a voice chat. I’ll listen and reply aloud. Tap it again to stop.</div>
+      <div class="assistant-message tutor">Hi! Choose a language and tap the talk button once to start a voice chat. I’ll listen and reply aloud. Tap it again to stop.</div>
     </div>
-    <div class="assistant-status" id="assistantStatus" role="status">Tap the mic to start a voice chat.</div>
+    <div class="assistant-status" id="assistantStatus" role="status">Tap to start a voice chat.</div>
     <form class="assistant-composer" id="assistantForm">
-      <button class="assistant-mic" id="assistantMic" type="button" aria-label="Start hands-free voice chat">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0014 0M12 17v5m-4 0h8"/></svg>
+      <button class="assistant-voice-toggle" id="assistantVoiceToggle" type="button" aria-label="Start hands-free voice chat">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 10v4m4-8v12m5-15v18m5-13v8m4-5v2"/></svg>
       </button>
       <input class="assistant-input" id="assistantInput" type="text" autocomplete="off" placeholder="Or type a message..." aria-label="Message the voice tutor" />
       <button class="assistant-send" type="submit" aria-label="Send message">
@@ -1024,7 +1024,7 @@
     const assistantMessages = document.getElementById('assistantMessages');
     const assistantStatus = document.getElementById('assistantStatus');
     const assistantInput = document.getElementById('assistantInput');
-    const assistantMic = document.getElementById('assistantMic');
+    const assistantVoiceToggle = document.getElementById('assistantVoiceToggle');
     const assistantLanguage = document.getElementById('assistantLanguage');
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
     let activeLanguage = 'French';
@@ -1126,8 +1126,8 @@
       speechSequence++;
       if (recognition && listening) recognition.stop();
       listening = false;
-      assistantMic.classList.remove('listening', 'conversation-active');
-      assistantMic.setAttribute('aria-label', 'Start hands-free voice chat');
+      assistantVoiceToggle.classList.remove('listening', 'conversation-active');
+      assistantVoiceToggle.setAttribute('aria-label', 'Start hands-free voice chat');
       if ('speechSynthesis' in window) window.speechSynthesis.cancel();
       setAssistantStatus(message, state);
     }
@@ -1140,8 +1140,8 @@
       recognition.maxAlternatives = 1;
       recognition.onstart = () => {
         listening = true;
-        assistantMic.classList.add('listening');
-        setAssistantStatus(`Listening in ${activeLanguage}… Speak naturally; tap the mic to stop.`);
+        assistantVoiceToggle.classList.add('listening');
+        setAssistantStatus(`Listening in ${activeLanguage}… Speak naturally; tap the talk button to stop.`);
       };
       recognition.onresult = event => {
         if (!voiceSessionActive) return;
@@ -1164,7 +1164,7 @@
       };
       recognition.onend = () => {
         listening = false;
-        assistantMic.classList.remove('listening');
+        assistantVoiceToggle.classList.remove('listening');
         if (voiceSessionActive && !assistantSpeaking) {
           setAssistantStatus(`Listening again in ${activeLanguage}…`);
           window.setTimeout(listenAgain, 350);
@@ -1187,8 +1187,8 @@
         return;
       }
       voiceSessionActive = true;
-      assistantMic.classList.add('conversation-active');
-      assistantMic.setAttribute('aria-label', 'Stop hands-free voice chat');
+      assistantVoiceToggle.classList.add('conversation-active');
+      assistantVoiceToggle.setAttribute('aria-label', 'Stop hands-free voice chat');
       setAssistantStatus(`Starting voice chat in ${activeLanguage}…`);
       listenAgain();
     }
@@ -1219,7 +1219,7 @@
       card.addEventListener('click', () => updateAssistantLanguage(card.dataset.language));
     });
 
-    assistantMic.addEventListener('click', () => {
+    assistantVoiceToggle.addEventListener('click', () => {
       if (voiceSessionActive) {
         stopVoiceSession();
         return;
@@ -1228,8 +1228,8 @@
     });
 
     if (!SpeechRecognition) {
-      assistantMic.disabled = true;
-      assistantMic.setAttribute('aria-label', 'Voice input is not supported; type a message instead');
+      assistantVoiceToggle.disabled = true;
+      assistantVoiceToggle.setAttribute('aria-label', 'Voice input is not supported; type a message instead');
     }
 
     document.querySelectorAll('.nav-button').forEach(button => {
