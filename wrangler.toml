@@ -1,0 +1,15 @@
+name = "mosaad-ai"
+main = "worker/index.js"
+compatibility_date = "2026-12-26"
+workers_dev = true
+
+[vars]
+AI_MODEL = "gpt-4o-mini"
+AI_BASE_URL = "https://api.openai.com/v1"
+ALLOWED_ORIGIN = "https://mghma.github.io"
+
+[[unsafe.bindings]]
+name = "CHAT_LIMITER"
+type = "ratelimit"
+namespace_id = "8585"
+simple = { limit = 10, period = 60 }

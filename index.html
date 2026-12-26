@@ -4,6 +4,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="mosaad-api-url" content="" />
   <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22><rect width=%2264%22 height=%2264%22 rx=%2216%22 fill=%22%23755fe2%22/><text x=%2232%22 y=%2244%22 text-anchor=%22middle%22 font-size=%2238%22 fill=%22white%22 font-family=%22Arial%22>L</text></svg>" />
   <title>Lingua - Language Learning</title>
   <style>
@@ -829,7 +830,7 @@
     <div class="assistant-messages" id="assistantMessages" aria-live="polite">
       <div class="assistant-message tutor">Hey brother, it’s Mosaad. Pick a language and tap the talk button. We can chat, and I’ll explain words naturally as we go.</div>
     </div>
-    <div class="assistant-status" id="assistantStatus" role="status">Tap to start a voice chat.</div>
+    <div class="assistant-status" id="assistantStatus" role="status">Connect Mosaad’s AI to start a voice chat.</div>
     <form class="assistant-composer" id="assistantForm">
       <button class="assistant-voice-toggle" id="assistantVoiceToggle" type="button" aria-label="Start hands-free voice chat">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 10v4m4-8v12m5-15v18m5-13v8m4-5v2"/></svg>
@@ -1034,57 +1035,6 @@
       Arabic: { locale: 'ar-SA', phrase: 'مرحبًا، كيف حالك؟', meaning: 'Hello, how are you?' },
       English: { locale: 'en-US', phrase: 'Hello, how are you?', meaning: 'A friendly greeting to start a conversation.' }
     };
-    const tutorVocabulary = {
-      Arabic: arabicWords.map(word => ({
-        word: word.arabic,
-        meaning: word.meaning,
-        pronunciation: word.transliteration
-      })),
-      French: [
-        { word: 'bonjour', meaning: 'hello; good morning', pronunciation: 'bohn-ZHOOR' },
-        { word: 'bonsoir', meaning: 'good evening', pronunciation: 'bohn-SWAHR' },
-        { word: 'salut', meaning: 'hi; bye (informal)', pronunciation: 'sah-LOO' },
-        { word: 'merci', meaning: 'thank you', pronunciation: 'mehr-SEE' },
-        { word: 'merci beaucoup', meaning: 'thank you very much', pronunciation: 'mehr-SEE boh-KOO' },
-        { word: 'au revoir', meaning: 'goodbye', pronunciation: 'oh ruh-VWAHR' },
-        { word: 's’il vous plaît', meaning: 'please (formal)', pronunciation: 'seel voo PLEH' },
-        { word: 'oui', meaning: 'yes', pronunciation: 'WEE' },
-        { word: 'non', meaning: 'no', pronunciation: 'NOHN' },
-        { word: 'eau', meaning: 'water', pronunciation: 'OH' },
-        { word: 'pain', meaning: 'bread', pronunciation: 'PAN' },
-        { word: 'café', meaning: 'coffee; café', pronunciation: 'kah-FAY' },
-        { word: 'thé', meaning: 'tea', pronunciation: 'TAY' },
-        { word: 'maison', meaning: 'house; home', pronunciation: 'may-ZOHN' },
-        { word: 'école', meaning: 'school', pronunciation: 'ay-KOHL' },
-        { word: 'ami', meaning: 'friend (masculine)', pronunciation: 'ah-MEE' },
-        { word: 'famille', meaning: 'family', pronunciation: 'fah-MEE' },
-        { word: 'manger', meaning: 'to eat', pronunciation: 'mahn-ZHAY' },
-        { word: 'boire', meaning: 'to drink', pronunciation: 'BWAHR' },
-        { word: 'parler', meaning: 'to speak', pronunciation: 'par-LAY' }
-      ],
-      English: [
-        { word: 'hello', meaning: 'a friendly greeting', pronunciation: 'heh-LOH' },
-        { word: 'good morning', meaning: 'a greeting used in the morning', pronunciation: 'good MOR-ning' },
-        { word: 'good evening', meaning: 'a greeting used in the evening', pronunciation: 'good EEV-ning' },
-        { word: 'goodbye', meaning: 'a friendly way to leave', pronunciation: 'good-BYE' },
-        { word: 'thank you', meaning: 'words used to show gratitude', pronunciation: 'THANK-yoo' },
-        { word: 'please', meaning: 'a polite word used when asking', pronunciation: 'PLEEZ' },
-        { word: 'yes', meaning: 'a word used to agree', pronunciation: 'YES' },
-        { word: 'no', meaning: 'a word used to disagree or refuse', pronunciation: 'NOH' },
-        { word: 'water', meaning: 'the clear liquid we drink', pronunciation: 'WAW-ter' },
-        { word: 'bread', meaning: 'a baked food made from flour', pronunciation: 'BRED' },
-        { word: 'coffee', meaning: 'a popular hot drink', pronunciation: 'KAW-fee' },
-        { word: 'tea', meaning: 'a drink made by steeping leaves in water', pronunciation: 'TEE' },
-        { word: 'home', meaning: 'the place where someone lives', pronunciation: 'HOHM' },
-        { word: 'school', meaning: 'a place where people learn', pronunciation: 'SKOOL' },
-        { word: 'friend', meaning: 'a person you know and like', pronunciation: 'FREND' },
-        { word: 'family', meaning: 'a group of related people', pronunciation: 'FAM-uh-lee' },
-        { word: 'eat', meaning: 'to take food', pronunciation: 'EET' },
-        { word: 'drink', meaning: 'to take a liquid', pronunciation: 'DRINGK' },
-        { word: 'speak', meaning: 'to say words aloud', pronunciation: 'SPEEK' },
-        { word: 'learn', meaning: 'to gain knowledge or a skill', pronunciation: 'LURN' }
-      ]
-    };
     const assistantPanel = document.getElementById('assistantPanel');
     const assistantLauncher = document.getElementById('assistantLauncher');
     const assistantMessages = document.getElementById('assistantMessages');
@@ -1092,13 +1042,17 @@
     const assistantInput = document.getElementById('assistantInput');
     const assistantVoiceToggle = document.getElementById('assistantVoiceToggle');
     const assistantLanguage = document.getElementById('assistantLanguage');
+    let assistantApiUrl = document.querySelector('meta[name="mosaad-api-url"]').content.trim();
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
     let activeLanguage = 'French';
     let recognition = null;
     let listening = false;
     let voiceSessionActive = false;
     let assistantSpeaking = false;
+    let assistantThinking = false;
+    let assistantRequestController = null;
     let speechSequence = 0;
+    const conversationHistory = [];
 
     function setAssistantStatus(message, state = 'ready') {
       assistantStatus.textContent = message;
@@ -1138,6 +1092,7 @@
         if (index >= segments.length) {
           if (voiceSessionActive) {
             assistantSpeaking = false;
+            assistantThinking = false;
             window.setTimeout(listenAgain, 350);
           } else {
             setAssistantStatus('Ready when you are.');
@@ -1166,59 +1121,62 @@
       speakSegments([{ text, locale: languageSpeech[activeLanguage].locale }]);
     }
 
-    function normalizeTutorWords(text) {
-      let normalized = text.toLocaleLowerCase();
-      if (activeLanguage === 'Arabic') {
-        normalized = normalized.normalize('NFKD')
-          .replace(/[\u064B-\u065F\u0670\u0640]/g, '')
-          .replace(/[أإآ]/g, 'ا')
-          .replace(/ى/g, 'ي');
-      } else {
-        normalized = normalized.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    async function replyToLearner(text, speakOutLoud = false) {
+      if (!assistantApiUrl) {
+        const message = 'Mosaad’s AI isn’t connected yet. Follow AI_SETUP.md to deploy the private AI connection.';
+        addAssistantMessage('tutor', message);
+        setAssistantStatus(message, 'error');
+        return;
       }
-      return normalized.match(/[\p{L}\p{M}]+/gu) || [];
-    }
 
-    function explainKnownWords(text) {
-      const spokenWords = normalizeTutorWords(text);
-      const vocabulary = tutorVocabulary[activeLanguage]
-        .map(entry => ({ ...entry, tokens: normalizeTutorWords(entry.word) }))
-        .sort((left, right) => right.tokens.length - left.tokens.length);
-      const usedTokens = new Set();
-      const matches = [];
+      conversationHistory.push({ role: 'user', content: text });
+      assistantThinking = true;
+      setAssistantStatus('Mosaad is thinking…');
+      const requestController = new AbortController();
+      assistantRequestController = requestController;
 
-      for (const entry of vocabulary) {
-        for (let start = 0; start <= spokenWords.length - entry.tokens.length; start++) {
-          const positions = entry.tokens.map((_, offset) => start + offset);
-          if (positions.some(position => usedTokens.has(position))) continue;
-          if (!entry.tokens.every((token, offset) => spokenWords[start + offset] === token)) continue;
-          matches.push(entry);
-          positions.forEach(position => usedTokens.add(position));
-          break;
+      try {
+        const response = await fetch(assistantApiUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          signal: requestController.signal,
+          body: JSON.stringify({
+            language: activeLanguage,
+            messages: conversationHistory.slice(-12)
+          })
+        });
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok) {
+          throw new Error(result.error || `The AI service returned an error (${response.status}).`);
         }
-      }
-      return matches;
-    }
+        if (typeof result.reply !== 'string' || !result.reply.trim()) {
+          throw new Error('Mosaad got an empty reply. Try sending your message again.');
+        }
 
-    function replyToLearner(text, speakOutLoud = false) {
-      const phrase = languageSpeech[activeLanguage];
-      const matchedWords = explainKnownWords(text);
-      const explanation = matchedWords.length
-        ? matchedWords.map(word => `${word.word}: ${word.meaning}. Pronounced ${word.pronunciation}.`).join('\n')
-        : `I didn’t catch a word I know in ${activeLanguage} yet. Say another common word, or just tell me what you want to talk about.`;
-      const reply = `Brother, I heard “${text}.”\n\n${explanation}`;
-      const spokenExplanation = matchedWords.length
-        ? `Brother, I heard you say ${text}. ${matchedWords.map(word => `${word.word} means ${word.meaning}. It is pronounced ${word.pronunciation}.`).join(' ')}`
-        : `Brother, I heard you say ${text}. I don’t know that word yet, but we can work through it together. Here’s a useful phrase: ${phrase.phrase}.`;
-      const spokenSegments = [{ text: spokenExplanation, locale: 'en-US' }];
-      if (matchedWords.length) {
-        matchedWords.forEach(word => spokenSegments.push({ text: word.word, locale: phrase.locale }));
-      } else {
-        spokenSegments.push({ text: phrase.phrase, locale: phrase.locale });
+        const reply = result.reply.trim();
+        conversationHistory.push({ role: 'assistant', content: reply });
+        if (conversationHistory.length > 12) conversationHistory.splice(0, conversationHistory.length - 12);
+        addAssistantMessage('tutor', reply, reply);
+        if (speakOutLoud) {
+          speakSegments([{ text: reply, locale: languageSpeech[activeLanguage].locale }]);
+        } else {
+          assistantThinking = false;
+          setAssistantStatus('Mosaad replied. Keep chatting whenever you like.');
+          if (voiceSessionActive) listenAgain();
+        }
+      } catch (error) {
+        conversationHistory.pop();
+        assistantThinking = false;
+        if (error.name === 'AbortError') return;
+        const message = error instanceof TypeError
+          ? 'Couldn’t reach Mosaad’s AI. Check the Worker URL and your connection, then try again.'
+          : error.message;
+        addAssistantMessage('tutor', message);
+        setAssistantStatus(message, 'error');
+        if (voiceSessionActive) listenAgain();
+      } finally {
+        if (assistantRequestController === requestController) assistantRequestController = null;
       }
-      addAssistantMessage('tutor', reply, phrase.phrase);
-      if (speakOutLoud) speakSegments(spokenSegments);
-      else setAssistantStatus('Tap “Hear phrase” to listen, then try repeating it.');
     }
 
     function handleLearnerMessage(text, speakOutLoud = false) {
@@ -1226,7 +1184,7 @@
       if (!cleanText) return;
       addAssistantMessage('learner', cleanText);
       assistantInput.value = '';
-      replyToLearner(cleanText, speakOutLoud);
+      void replyToLearner(cleanText, speakOutLoud);
     }
 
     function updateAssistantLanguage(language) {
@@ -1241,6 +1199,11 @@
     function stopVoiceSession(message = 'Voice chat stopped.', state = 'ready') {
       voiceSessionActive = false;
       assistantSpeaking = false;
+      assistantThinking = false;
+      if (assistantRequestController) {
+        assistantRequestController.abort();
+        assistantRequestController = null;
+      }
       speechSequence++;
       if (recognition && listening) recognition.stop();
       listening = false;
@@ -1251,7 +1214,7 @@
     }
 
     function listenAgain() {
-      if (!voiceSessionActive || listening || assistantSpeaking) return;
+      if (!voiceSessionActive || listening || assistantSpeaking || assistantThinking) return;
       recognition = new SpeechRecognition();
       recognition.lang = languageSpeech[activeLanguage].locale;
       recognition.interimResults = false;
@@ -1283,7 +1246,7 @@
       recognition.onend = () => {
         listening = false;
         assistantVoiceToggle.classList.remove('listening');
-        if (voiceSessionActive && !assistantSpeaking) {
+        if (voiceSessionActive && !assistantSpeaking && !assistantThinking) {
           setAssistantStatus(`Listening again in ${activeLanguage}…`);
           window.setTimeout(listenAgain, 350);
         }
@@ -1296,6 +1259,10 @@
     }
 
     function startVoiceSession() {
+      if (!assistantApiUrl) {
+        setAssistantStatus('Mosaad’s AI isn’t connected yet. Follow AI_SETUP.md to connect it.', 'error');
+        return;
+      }
       if (!SpeechRecognition) {
         setAssistantStatus('Voice input is not supported here. You can type a message instead.', 'error');
         return;
@@ -1330,6 +1297,10 @@
 
     document.getElementById('assistantForm').addEventListener('submit', event => {
       event.preventDefault();
+      if (assistantThinking) {
+        setAssistantStatus('One moment, brother—Mosaad is still replying.');
+        return;
+      }
       handleLearnerMessage(assistantInput.value);
     });
 
