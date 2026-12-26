@@ -812,7 +812,7 @@
       <button class="assistant-close" id="assistantClose" type="button" aria-label="Close voice tutor">×</button>
     </header>
     <div class="assistant-messages" id="assistantMessages" aria-live="polite">
-      <div class="assistant-message tutor">Hi! Choose a language and tap the talk button once to start a voice chat. I’ll listen and reply aloud. Tap it again to stop.</div>
+      <div class="assistant-message tutor">Choose a language and tap the talk button once. Say a word or phrase, and I’ll explain its meaning and pronunciation. Tap again to stop.</div>
     </div>
     <div class="assistant-status" id="assistantStatus" role="status">Tap to start a voice chat.</div>
     <form class="assistant-composer" id="assistantForm">
@@ -1019,6 +1019,57 @@
       Arabic: { locale: 'ar-SA', phrase: 'مرحبًا، كيف حالك؟', meaning: 'Hello, how are you?' },
       English: { locale: 'en-US', phrase: 'Hello, how are you?', meaning: 'A friendly greeting to start a conversation.' }
     };
+    const tutorVocabulary = {
+      Arabic: arabicWords.map(word => ({
+        word: word.arabic,
+        meaning: word.meaning,
+        pronunciation: word.transliteration
+      })),
+      French: [
+        { word: 'bonjour', meaning: 'hello; good morning', pronunciation: 'bohn-ZHOOR' },
+        { word: 'bonsoir', meaning: 'good evening', pronunciation: 'bohn-SWAHR' },
+        { word: 'salut', meaning: 'hi; bye (informal)', pronunciation: 'sah-LOO' },
+        { word: 'merci', meaning: 'thank you', pronunciation: 'mehr-SEE' },
+        { word: 'merci beaucoup', meaning: 'thank you very much', pronunciation: 'mehr-SEE boh-KOO' },
+        { word: 'au revoir', meaning: 'goodbye', pronunciation: 'oh ruh-VWAHR' },
+        { word: 's’il vous plaît', meaning: 'please (formal)', pronunciation: 'seel voo PLEH' },
+        { word: 'oui', meaning: 'yes', pronunciation: 'WEE' },
+        { word: 'non', meaning: 'no', pronunciation: 'NOHN' },
+        { word: 'eau', meaning: 'water', pronunciation: 'OH' },
+        { word: 'pain', meaning: 'bread', pronunciation: 'PAN' },
+        { word: 'café', meaning: 'coffee; café', pronunciation: 'kah-FAY' },
+        { word: 'thé', meaning: 'tea', pronunciation: 'TAY' },
+        { word: 'maison', meaning: 'house; home', pronunciation: 'may-ZOHN' },
+        { word: 'école', meaning: 'school', pronunciation: 'ay-KOHL' },
+        { word: 'ami', meaning: 'friend (masculine)', pronunciation: 'ah-MEE' },
+        { word: 'famille', meaning: 'family', pronunciation: 'fah-MEE' },
+        { word: 'manger', meaning: 'to eat', pronunciation: 'mahn-ZHAY' },
+        { word: 'boire', meaning: 'to drink', pronunciation: 'BWAHR' },
+        { word: 'parler', meaning: 'to speak', pronunciation: 'par-LAY' }
+      ],
+      English: [
+        { word: 'hello', meaning: 'a friendly greeting', pronunciation: 'heh-LOH' },
+        { word: 'good morning', meaning: 'a greeting used in the morning', pronunciation: 'good MOR-ning' },
+        { word: 'good evening', meaning: 'a greeting used in the evening', pronunciation: 'good EEV-ning' },
+        { word: 'goodbye', meaning: 'a friendly way to leave', pronunciation: 'good-BYE' },
+        { word: 'thank you', meaning: 'words used to show gratitude', pronunciation: 'THANK-yoo' },
+        { word: 'please', meaning: 'a polite word used when asking', pronunciation: 'PLEEZ' },
+        { word: 'yes', meaning: 'a word used to agree', pronunciation: 'YES' },
+        { word: 'no', meaning: 'a word used to disagree or refuse', pronunciation: 'NOH' },
+        { word: 'water', meaning: 'the clear liquid we drink', pronunciation: 'WAW-ter' },
+        { word: 'bread', meaning: 'a baked food made from flour', pronunciation: 'BRED' },
+        { word: 'coffee', meaning: 'a popular hot drink', pronunciation: 'KAW-fee' },
+        { word: 'tea', meaning: 'a drink made by steeping leaves in water', pronunciation: 'TEE' },
+        { word: 'home', meaning: 'the place where someone lives', pronunciation: 'HOHM' },
+        { word: 'school', meaning: 'a place where people learn', pronunciation: 'SKOOL' },
+        { word: 'friend', meaning: 'a person you know and like', pronunciation: 'FREND' },
+        { word: 'family', meaning: 'a group of related people', pronunciation: 'FAM-uh-lee' },
+        { word: 'eat', meaning: 'to take food', pronunciation: 'EET' },
+        { word: 'drink', meaning: 'to take a liquid', pronunciation: 'DRINGK' },
+        { word: 'speak', meaning: 'to say words aloud', pronunciation: 'SPEEK' },
+        { word: 'learn', meaning: 'to gain knowledge or a skill', pronunciation: 'LURN' }
+      ]
+    };
     const assistantPanel = document.getElementById('assistantPanel');
     const assistantLauncher = document.getElementById('assistantLauncher');
     const assistantMessages = document.getElementById('assistantMessages');
@@ -1056,7 +1107,7 @@
       assistantMessages.scrollTop = assistantMessages.scrollHeight;
     }
 
-    function speakPhrase(text) {
+    function speakSegments(segments) {
       if (!('speechSynthesis' in window)) {
         setAssistantStatus('Speech playback is not available in this browser.', 'error');
         return;
@@ -1067,39 +1118,91 @@
         if (listening && recognition) recognition.stop();
       }
       window.speechSynthesis.cancel();
-      const utterance = new SpeechSynthesisUtterance(text);
-      utterance.lang = languageSpeech[activeLanguage].locale;
-      const matchingVoice = window.speechSynthesis.getVoices().find(voice =>
-        voice.lang.toLowerCase().startsWith(utterance.lang.slice(0, 2).toLowerCase())
-      );
-      if (matchingVoice) utterance.voice = matchingVoice;
-      const finishSpeech = () => {
-        if (currentSpeech !== speechSequence || !voiceSessionActive) return;
-        assistantSpeaking = false;
-        window.setTimeout(listenAgain, 350);
+      const speakSegment = index => {
+        if (currentSpeech !== speechSequence) return;
+        if (index >= segments.length) {
+          if (voiceSessionActive) {
+            assistantSpeaking = false;
+            window.setTimeout(listenAgain, 350);
+          } else {
+            setAssistantStatus('Ready when you are.');
+          }
+          return;
+        }
+        const segment = segments[index];
+        const utterance = new SpeechSynthesisUtterance(segment.text);
+        utterance.lang = segment.locale;
+        const matchingVoice = window.speechSynthesis.getVoices().find(voice =>
+          voice.lang.toLowerCase().startsWith(utterance.lang.slice(0, 2).toLowerCase())
+        );
+        if (matchingVoice) utterance.voice = matchingVoice;
+        utterance.onend = () => speakSegment(index + 1);
+        utterance.onerror = () => {
+          setAssistantStatus('Could not play audio. Check your device volume; I’ll keep listening.', 'error');
+          speakSegment(index + 1);
+        };
+        window.speechSynthesis.speak(utterance);
       };
-      utterance.onend = finishSpeech;
-      utterance.onerror = () => {
-        setAssistantStatus('Could not play audio. Check your device volume; I’ll keep listening.', 'error');
-        finishSpeech();
-      };
-      window.speechSynthesis.speak(utterance);
-      setAssistantStatus(`Speaking in ${activeLanguage}…`);
+      setAssistantStatus('Speaking…');
+      speakSegment(0);
+    }
+
+    function speakPhrase(text) {
+      speakSegments([{ text, locale: languageSpeech[activeLanguage].locale }]);
+    }
+
+    function normalizeTutorWords(text) {
+      let normalized = text.toLocaleLowerCase();
+      if (activeLanguage === 'Arabic') {
+        normalized = normalized.normalize('NFKD')
+          .replace(/[\u064B-\u065F\u0670\u0640]/g, '')
+          .replace(/[أإآ]/g, 'ا')
+          .replace(/ى/g, 'ي');
+      } else {
+        normalized = normalized.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+      }
+      return normalized.match(/[\p{L}\p{M}]+/gu) || [];
+    }
+
+    function explainKnownWords(text) {
+      const spokenWords = normalizeTutorWords(text);
+      const vocabulary = tutorVocabulary[activeLanguage]
+        .map(entry => ({ ...entry, tokens: normalizeTutorWords(entry.word) }))
+        .sort((left, right) => right.tokens.length - left.tokens.length);
+      const usedTokens = new Set();
+      const matches = [];
+
+      for (const entry of vocabulary) {
+        for (let start = 0; start <= spokenWords.length - entry.tokens.length; start++) {
+          const positions = entry.tokens.map((_, offset) => start + offset);
+          if (positions.some(position => usedTokens.has(position))) continue;
+          if (!entry.tokens.every((token, offset) => spokenWords[start + offset] === token)) continue;
+          matches.push(entry);
+          positions.forEach(position => usedTokens.add(position));
+          break;
+        }
+      }
+      return matches;
     }
 
     function replyToLearner(text, speakOutLoud = false) {
       const phrase = languageSpeech[activeLanguage];
-      const asksForMeaning = /\b(translate|meaning|mean|what does)\b/i.test(text) || /ترجم|معنى/.test(text);
-      const reply = asksForMeaning
-        ? `“${phrase.phrase}” means “${phrase.meaning}.” Great question! Let’s practice it together.`
-        : `Hey, nice job! I heard “${text}.” Try this with me: ${phrase.phrase} (${phrase.meaning})`;
-      const spokenReply = {
-        French: `Bravo ! J'ai entendu « ${text} ». Répète après moi : ${phrase.phrase}`,
-        Arabic: `أحسنت! سمعتك تقول: ${text}. قل معي: ${phrase.phrase}`,
-        English: `Hey, nice job! I'm glad we're practicing together. Say it with me: ${phrase.phrase}.`
-      }[activeLanguage];
+      const matchedWords = explainKnownWords(text);
+      const explanation = matchedWords.length
+        ? matchedWords.map(word => `${word.word}: ${word.meaning}. Pronounced ${word.pronunciation}.`).join('\n')
+        : `I didn’t find that in my built-in ${activeLanguage} vocabulary yet. Try another common word or phrase and I’ll explain it.`;
+      const reply = `Hey, nice job! I heard “${text}.”\n\n${explanation}`;
+      const spokenExplanation = matchedWords.length
+        ? `Hey, nice job! I heard you say ${text}. ${matchedWords.map(word => `${word.word} means ${word.meaning}. It is pronounced ${word.pronunciation}.`).join(' ')}`
+        : `Hey, I heard you say ${text}. I don’t know that word yet. Here’s a useful phrase: ${phrase.phrase}.`;
+      const spokenSegments = [{ text: spokenExplanation, locale: 'en-US' }];
+      if (matchedWords.length) {
+        matchedWords.forEach(word => spokenSegments.push({ text: word.word, locale: phrase.locale }));
+      } else {
+        spokenSegments.push({ text: phrase.phrase, locale: phrase.locale });
+      }
       addAssistantMessage('tutor', reply, phrase.phrase);
-      if (speakOutLoud) speakPhrase(spokenReply);
+      if (speakOutLoud) speakSegments(spokenSegments);
       else setAssistantStatus('Tap “Hear phrase” to listen, then try repeating it.');
     }
 
