@@ -567,6 +567,7 @@
     }
     .assistant-mic svg, .assistant-send svg { width: 19px; height: 19px; }
     .assistant-mic.listening { background: #ffe8e8; color: #d84a4a; animation: mic-pulse 1.2s ease-in-out infinite; }
+    .assistant-mic.conversation-active { background: var(--green-pale); color: #208b69; }
     .assistant-mic:disabled { cursor: not-allowed; opacity: .45; }
     .assistant-send { background: var(--purple); color: #fff; }
     @keyframes mic-pulse { 50% { box-shadow: 0 0 0 5px rgba(216, 74, 74, .13); } }
@@ -801,7 +802,7 @@
       <div class="assistant-avatar" aria-hidden="true">✦</div>
       <div class="assistant-heading">
         <strong id="assistantTitle">Voice tutor</strong>
-        <span>Practice speaking out loud</span>
+        <span>Hands-free voice practice</span>
       </div>
       <select class="assistant-language" id="assistantLanguage" aria-label="Practice language">
         <option value="French">🇫🇷 French</option>
@@ -811,14 +812,14 @@
       <button class="assistant-close" id="assistantClose" type="button" aria-label="Close voice tutor">×</button>
     </header>
     <div class="assistant-messages" id="assistantMessages" aria-live="polite">
-      <div class="assistant-message tutor">Hi! Choose a language, then tap the mic to practice speaking or type a message.</div>
+      <div class="assistant-message tutor">Hi! Choose a language and tap the mic once to start a voice chat. I’ll listen and reply aloud. Tap it again to stop.</div>
     </div>
-    <div class="assistant-status" id="assistantStatus" role="status">Ready when you are.</div>
+    <div class="assistant-status" id="assistantStatus" role="status">Tap the mic to start a voice chat.</div>
     <form class="assistant-composer" id="assistantForm">
-      <button class="assistant-mic" id="assistantMic" type="button" aria-label="Start speaking">
+      <button class="assistant-mic" id="assistantMic" type="button" aria-label="Start hands-free voice chat">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0014 0M12 17v5m-4 0h8"/></svg>
       </button>
-      <input class="assistant-input" id="assistantInput" type="text" autocomplete="off" placeholder="Type a message..." aria-label="Message the voice tutor" />
+      <input class="assistant-input" id="assistantInput" type="text" autocomplete="off" placeholder="Or type a message..." aria-label="Message the voice tutor" />
       <button class="assistant-send" type="submit" aria-label="Send message">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4z"/></svg>
       </button>
@@ -1029,6 +1030,9 @@
     let activeLanguage = 'French';
     let recognition = null;
     let listening = false;
+    let voiceSessionActive = false;
+    let assistantSpeaking = false;
+    let speechSequence = 0;
 
     function setAssistantStatus(message, state = 'ready') {
       assistantStatus.textContent = message;
@@ -1057,6 +1061,11 @@
         setAssistantStatus('Speech playback is not available in this browser.', 'error');
         return;
       }
+      const currentSpeech = ++speechSequence;
+      if (voiceSessionActive) {
+        assistantSpeaking = true;
+        if (listening && recognition) recognition.stop();
+      }
       window.speechSynthesis.cancel();
       const utterance = new SpeechSynthesisUtterance(text);
       utterance.lang = languageSpeech[activeLanguage].locale;
@@ -1064,7 +1073,16 @@
         voice.lang.toLowerCase().startsWith(utterance.lang.slice(0, 2).toLowerCase())
       );
       if (matchingVoice) utterance.voice = matchingVoice;
-      utterance.onerror = () => setAssistantStatus('Could not play audio. Try again or check your device volume.', 'error');
+      const finishSpeech = () => {
+        if (currentSpeech !== speechSequence || !voiceSessionActive) return;
+        assistantSpeaking = false;
+        window.setTimeout(listenAgain, 350);
+      };
+      utterance.onend = finishSpeech;
+      utterance.onerror = () => {
+        setAssistantStatus('Could not play audio. Check your device volume; I’ll keep listening.', 'error');
+        finishSpeech();
+      };
       window.speechSynthesis.speak(utterance);
       setAssistantStatus(`Speaking in ${activeLanguage}…`);
     }
@@ -1102,8 +1120,77 @@
       setAssistantStatus(`Ready to practice ${language}.`);
     }
 
-    function stopListening() {
+    function stopVoiceSession(message = 'Voice chat stopped.', state = 'ready') {
+      voiceSessionActive = false;
+      assistantSpeaking = false;
+      speechSequence++;
       if (recognition && listening) recognition.stop();
+      listening = false;
+      assistantMic.classList.remove('listening', 'conversation-active');
+      assistantMic.setAttribute('aria-label', 'Start hands-free voice chat');
+      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+      setAssistantStatus(message, state);
+    }
+
+    function listenAgain() {
+      if (!voiceSessionActive || listening || assistantSpeaking) return;
+      recognition = new SpeechRecognition();
+      recognition.lang = languageSpeech[activeLanguage].locale;
+      recognition.interimResults = false;
+      recognition.maxAlternatives = 1;
+      recognition.onstart = () => {
+        listening = true;
+        assistantMic.classList.add('listening');
+        setAssistantStatus(`Listening in ${activeLanguage}… Speak naturally; tap the mic to stop.`);
+      };
+      recognition.onresult = event => {
+        if (!voiceSessionActive) return;
+        const transcript = event.results[0][0].transcript;
+        handleLearnerMessage(transcript, true);
+      };
+      recognition.onerror = event => {
+        const messages = {
+          'not-allowed': 'Microphone access was blocked. Allow access in your browser settings.',
+          'service-not-allowed': 'The browser blocked voice recognition. Check your microphone permissions.',
+          'no-speech': 'I didn’t hear anything. I’ll keep listening; say something when you’re ready.',
+          'audio-capture': 'No microphone was found. Connect a microphone and try again.',
+          network: 'Voice recognition needs a network connection.'
+        };
+        if (['not-allowed', 'service-not-allowed', 'audio-capture', 'network'].includes(event.error)) {
+          stopVoiceSession(messages[event.error], 'error');
+        } else if (event.error !== 'aborted') {
+          setAssistantStatus(messages[event.error] || `Voice input failed (${event.error}).`, 'error');
+        }
+      };
+      recognition.onend = () => {
+        listening = false;
+        assistantMic.classList.remove('listening');
+        if (voiceSessionActive && !assistantSpeaking) {
+          setAssistantStatus(`Listening again in ${activeLanguage}…`);
+          window.setTimeout(listenAgain, 350);
+        }
+      };
+      try {
+        recognition.start();
+      } catch (error) {
+        stopVoiceSession(`Could not start voice input: ${error.message}`, 'error');
+      }
+    }
+
+    function startVoiceSession() {
+      if (!SpeechRecognition) {
+        setAssistantStatus('Voice input is not supported here. You can type a message instead.', 'error');
+        return;
+      }
+      if (!('speechSynthesis' in window)) {
+        setAssistantStatus('Spoken replies are not supported here. You can type a message instead.', 'error');
+        return;
+      }
+      voiceSessionActive = true;
+      assistantMic.classList.add('conversation-active');
+      assistantMic.setAttribute('aria-label', 'Stop hands-free voice chat');
+      setAssistantStatus(`Starting voice chat in ${activeLanguage}…`);
+      listenAgain();
     }
 
     assistantLauncher.addEventListener('click', () => {
@@ -1111,13 +1198,13 @@
       assistantPanel.hidden = !isOpening;
       assistantLauncher.setAttribute('aria-expanded', String(isOpening));
       if (isOpening) assistantInput.focus();
-      else stopListening();
+      else stopVoiceSession();
     });
 
     document.getElementById('assistantClose').addEventListener('click', () => {
       assistantPanel.hidden = true;
       assistantLauncher.setAttribute('aria-expanded', 'false');
-      stopListening();
+      stopVoiceSession();
       assistantLauncher.focus();
     });
 
@@ -1133,47 +1220,11 @@
     });
 
     assistantMic.addEventListener('click', () => {
-      if (!SpeechRecognition) {
-        setAssistantStatus('Voice input is not supported here. Type a message instead.', 'error');
+      if (voiceSessionActive) {
+        stopVoiceSession();
         return;
       }
-      if (listening) {
-        stopListening();
-        return;
-      }
-      recognition = new SpeechRecognition();
-      recognition.lang = languageSpeech[activeLanguage].locale;
-      recognition.interimResults = false;
-      recognition.maxAlternatives = 1;
-      recognition.onstart = () => {
-        listening = true;
-        assistantMic.classList.add('listening');
-        assistantMic.setAttribute('aria-label', 'Stop speaking');
-        setAssistantStatus(`Listening in ${activeLanguage}…`);
-      };
-      recognition.onresult = event => {
-        const transcript = event.results[0][0].transcript;
-        handleLearnerMessage(transcript, true);
-      };
-      recognition.onerror = event => {
-        const messages = {
-          'not-allowed': 'Microphone access was blocked. Allow microphone access or type a message.',
-          'no-speech': 'I did not hear anything. Try again or type a message.',
-          'audio-capture': 'No microphone was found. Connect a microphone or type a message.',
-          network: 'Voice recognition needs a network connection. Type a message instead.'
-        };
-        setAssistantStatus(messages[event.error] || `Voice input failed (${event.error}). You can type a message instead.`, 'error');
-      };
-      recognition.onend = () => {
-        listening = false;
-        assistantMic.classList.remove('listening');
-        assistantMic.setAttribute('aria-label', 'Start speaking');
-      };
-      try {
-        recognition.start();
-      } catch (error) {
-        setAssistantStatus(`Could not start voice input: ${error.message}`, 'error');
-      }
+      startVoiceSession();
     });
 
     if (!SpeechRecognition) {
