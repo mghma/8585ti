@@ -1,1 +1,601 @@
 
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22><rect width=%2264%22 height=%2264%22 rx=%2216%22 fill=%22%23755fe2%22/><text x=%2232%22 y=%2244%22 text-anchor=%22middle%22 font-size=%2238%22 fill=%22white%22 font-family=%22Arial%22>L</text></svg>" />
+  <title>Lingua - Language Learning</title>
+  <style>
+    :root {
+      --ink: #1d1d1f;
+      --muted: #777a83;
+      --line: #ececf0;
+      --cream: #f7f7f4;
+      --purple: #755fe2;
+      --purple-pale: #efecff;
+      --green: #2fb98d;
+      --green-pale: #e5f6ef;
+      --orange: #e9a44d;
+      --orange-pale: #fff2dc;
+      --blue: #5d90dd;
+      --blue-pale: #e8f1ff;
+      --shadow: 0 12px 35px rgba(31, 29, 43, .07);
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--ink);
+      background: #f8f8f6;
+      font-family: Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    button, input { font: inherit; }
+    button { cursor: pointer; }
+
+    .shell {
+      display: grid;
+      grid-template-columns: 230px minmax(0, 1fr);
+      min-height: 100vh;
+    }
+    .sidebar {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      padding: 26px 20px 20px;
+      background: #fff;
+      border-right: 1px solid var(--line);
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      height: 44px;
+      padding: 0 10px;
+      font-size: 21px;
+      font-weight: 800;
+      letter-spacing: -.5px;
+    }
+    .brand-mark {
+      width: 34px;
+      height: 34px;
+      display: grid;
+      place-items: center;
+      border-radius: 11px;
+      color: #fff;
+      background: var(--purple);
+      font-size: 17px;
+      box-shadow: 0 7px 16px rgba(117,95,226,.24);
+    }
+    .nav { display: grid; gap: 7px; margin-top: 35px; }
+    .nav-button {
+      display: flex;
+      align-items: center;
+      gap: 13px;
+      width: 100%;
+      height: 48px;
+      padding: 0 13px;
+      border: 0;
+      border-radius: 12px;
+      color: #696b75;
+      background: transparent;
+      text-align: left;
+      font-size: 14px;
+      font-weight: 700;
+      transition: .18s ease;
+    }
+    .nav-button:hover { background: #fafafa; color: var(--ink); }
+    .nav-button.active { background: var(--purple-pale); color: var(--purple); }
+    .nav-icon { width: 20px; height: 20px; display: grid; place-items: center; }
+    .nav-icon svg { width: 20px; height: 20px; }
+    .sidebar-bottom { margin-top: auto; display: grid; gap: 8px; }
+    .profile {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 12px;
+      padding: 10px;
+      border-top: 1px solid var(--line);
+    }
+    .avatar {
+      width: 36px;
+      height: 36px;
+      display: grid;
+      place-items: center;
+      border-radius: 50%;
+      background: #f0cf9c;
+      color: #70492b;
+      font-size: 13px;
+      font-weight: 800;
+    }
+    .profile-name { font-size: 13px; font-weight: 800; }
+    .profile-plan { margin-top: 2px; color: var(--muted); font-size: 11px; }
+
+    main { min-width: 0; padding: 24px 34px 40px; }
+    .topbar {
+      height: 54px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .search {
+      width: 310px;
+      height: 42px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 0 14px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: #fff;
+      color: #9a9da5;
+    }
+    .search svg { width: 17px; }
+    .search input { width: 100%; border: 0; outline: 0; background: transparent; color: var(--ink); font-size: 13px; }
+    .top-actions { display: flex; align-items: center; gap: 9px; }
+    .icon-button {
+      width: 42px;
+      height: 42px;
+      display: grid;
+      place-items: center;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: #fff;
+      color: #727580;
+    }
+    .icon-button svg { width: 18px; height: 18px; }
+    .streak {
+      height: 42px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 0 13px;
+      border-radius: 12px;
+      background: var(--orange-pale);
+      color: #b87221;
+      font-size: 13px;
+      font-weight: 800;
+    }
+    .streak-flame { font-size: 18px; }
+
+    .greeting { margin: 24px 0 21px; }
+    .greeting h1 { margin: 0 0 5px; font-size: 28px; letter-spacing: -.8px; }
+    .greeting p { margin: 0; color: var(--muted); font-size: 14px; }
+
+    .hero {
+      min-height: 190px;
+      display: grid;
+      grid-template-columns: 1fr 280px;
+      align-items: center;
+      overflow: hidden;
+      border-radius: 20px;
+      background: linear-gradient(115deg, #ebe6ff 0%, #f5f1ff 62%, #eeeaff 100%);
+    }
+    .hero-copy { padding: 30px 38px; }
+    .hero-label { color: var(--purple); font-size: 12px; font-weight: 800; letter-spacing: .7px; text-transform: uppercase; }
+    .hero h2 { max-width: 430px; margin: 9px 0 8px; font-size: 25px; line-height: 1.25; letter-spacing: -.5px; }
+    .hero p { margin: 0 0 18px; color: #777687; font-size: 13px; }
+    .hero-action {
+      height: 43px;
+      padding: 0 18px;
+      border: 0;
+      border-radius: 11px;
+      background: var(--purple);
+      color: #fff;
+      font-size: 13px;
+      font-weight: 800;
+      box-shadow: 0 9px 18px rgba(117,95,226,.18);
+    }
+    .hero-art {
+      position: relative;
+      height: 190px;
+    }
+    .hero-orb {
+      position: absolute;
+      width: 138px;
+      height: 138px;
+      right: 62px;
+      top: 26px;
+      border-radius: 50%;
+      background: #d8d0ff;
+      opacity: .85;
+    }
+    .hero-card {
+      position: absolute;
+      right: 38px;
+      top: 40px;
+      width: 180px;
+      height: 112px;
+      display: grid;
+      grid-template-rows: 1fr 34px;
+      border: 7px solid #fff;
+      border-radius: 20px;
+      background: #fff;
+      box-shadow: 0 16px 35px rgba(74,62,133,.13);
+      transform: rotate(3deg);
+    }
+    .hero-card-word {
+      display: grid;
+      place-items: center;
+      border-radius: 12px;
+      background: #fffaf0;
+      color: #6b5d52;
+      font-family: Georgia, serif;
+      font-size: 24px;
+    }
+    .hero-card-controls { display: flex; align-items: center; justify-content: space-between; padding: 7px 8px 0; }
+    .tiny-dots { display: flex; gap: 4px; }
+    .tiny-dots i { width: 5px; height: 5px; border-radius: 50%; background: #ddd; }
+    .tiny-dots i:first-child { background: var(--purple); }
+
+    .section { margin-top: 31px; }
+    .section-heading {
+      display: flex;
+      align-items: end;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+    .section-heading h2 { margin: 0; font-size: 18px; letter-spacing: -.35px; }
+    .section-heading button {
+      border: 0;
+      background: transparent;
+      color: var(--purple);
+      font-size: 12px;
+      font-weight: 800;
+    }
+    .language-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+    }
+    .language-card {
+      min-width: 0;
+      height: 155px;
+      display: grid;
+      grid-template-columns: 64px 1fr;
+      align-items: center;
+      gap: 13px;
+      padding: 20px;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      background: #fff;
+      box-shadow: 0 8px 20px rgba(31,29,43,.025);
+      transition: transform .18s ease, box-shadow .18s ease;
+    }
+    .language-card:hover { transform: translateY(-3px); box-shadow: var(--shadow); }
+    .language-card.active { border-color: #ded7ff; }
+    .flag {
+      width: 58px;
+      height: 58px;
+      display: grid;
+      place-items: center;
+      border-radius: 50%;
+      font-size: 30px;
+      box-shadow: inset 0 0 0 1px rgba(0,0,0,.04);
+    }
+    .flag.fr { background: #edf1fa; }
+    .flag.ar { background: #e8f7ee; }
+    .flag.en { background: #fff0e4; }
+    .language-info { min-width: 0; }
+    .language-info h3 { margin: 0 0 3px; font-size: 16px; }
+    .language-info .level { color: var(--muted); font-size: 11px; }
+    .progress-row { display: flex; align-items: center; gap: 8px; margin-top: 14px; }
+    .progress-track { height: 6px; flex: 1; overflow: hidden; border-radius: 999px; background: #eeeef1; }
+    .progress-fill { height: 100%; border-radius: 999px; }
+    .progress-fill.purple { background: var(--purple); }
+    .progress-fill.green { background: var(--green); }
+    .progress-fill.orange { background: var(--orange); }
+    .percent { color: #777982; font-size: 10px; font-weight: 800; }
+
+    .lower-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.55fr) minmax(260px, .75fr);
+      gap: 14px;
+    }
+    .panel {
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      background: #fff;
+    }
+    .lessons-panel { padding: 18px; }
+    .lesson-list { display: grid; gap: 8px; }
+    .lesson {
+      display: grid;
+      grid-template-columns: 42px 1fr auto;
+      align-items: center;
+      gap: 12px;
+      min-height: 64px;
+      padding: 8px 10px;
+      border-radius: 12px;
+      transition: background .18s ease;
+    }
+    .lesson:hover { background: #fafafa; }
+    .lesson-icon {
+      width: 42px;
+      height: 42px;
+      display: grid;
+      place-items: center;
+      border-radius: 11px;
+      font-size: 18px;
+    }
+    .lesson-icon.purple { background: var(--purple-pale); }
+    .lesson-icon.green { background: var(--green-pale); }
+    .lesson-icon.blue { background: var(--blue-pale); }
+    .lesson-name { font-size: 13px; font-weight: 800; }
+    .lesson-meta { margin-top: 4px; color: var(--muted); font-size: 11px; }
+    .lesson-status {
+      min-width: 72px;
+      height: 31px;
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      background: #fff;
+      color: #777982;
+      font-size: 11px;
+      font-weight: 800;
+    }
+    .lesson-status.done { border: 0; color: var(--green); background: var(--green-pale); }
+
+    .activity-panel { padding: 18px; }
+    .stat-row { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+    .stat {
+      min-height: 82px;
+      padding: 13px;
+      border-radius: 12px;
+    }
+    .stat.purple { background: var(--purple-pale); }
+    .stat.orange { background: var(--orange-pale); }
+    .stat-value { font-size: 20px; font-weight: 850; }
+    .stat-label { margin-top: 5px; color: #85878f; font-size: 10px; }
+    .week-chart {
+      height: 90px;
+      display: flex;
+      align-items: end;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 14px;
+      padding: 8px 2px 0;
+      border-bottom: 1px solid var(--line);
+    }
+    .bar-wrap { height: 72px; flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: end; gap: 5px; }
+    .bar { width: 100%; max-width: 24px; border-radius: 5px 5px 1px 1px; background: #ded8fb; }
+    .bar.active { background: var(--purple); }
+    .day { height: 11px; color: #9b9da4; font-size: 9px; }
+
+    .mobile-menu { display: none; }
+    @media (max-width: 980px) {
+      .shell { grid-template-columns: 78px minmax(0,1fr); }
+      .sidebar { padding-inline: 12px; align-items: center; }
+      .brand { padding: 0; }
+      .brand > span:last-child, .nav-button span:last-child, .profile-info { display: none; }
+      .nav-button { width: 48px; justify-content: center; padding: 0; }
+      .profile { padding: 10px 0 0; }
+      .language-grid { grid-template-columns: 1fr; }
+      .language-card { height: 125px; }
+    }
+    @media (max-width: 720px) {
+      .shell { display: block; }
+      .sidebar { position: fixed; z-index: 20; left: 0; right: 0; bottom: 0; top: auto; width: 100%; height: 66px; display: block; padding: 8px 12px; border-top: 1px solid var(--line); border-right: 0; }
+      .brand, .sidebar-bottom { display: none; }
+      .nav { height: 50px; grid-template-columns: repeat(4, 1fr); gap: 3px; margin: 0; }
+      .nav-button { width: 100%; height: 50px; }
+      main { padding: 12px 16px 86px; }
+      .topbar { height: 48px; }
+      .search { width: min(250px, calc(100vw - 126px)); }
+      .streak { padding: 0 9px; }
+      .streak span:last-child { display: none; }
+      .greeting { margin: 18px 0 14px; }
+      .greeting h1 { font-size: 23px; }
+      .hero { grid-template-columns: 1fr 120px; min-height: 170px; }
+      .hero-copy { padding: 22px 20px; }
+      .hero h2 { font-size: 20px; }
+      .hero-art { transform: scale(.72); transform-origin: right center; }
+      .language-grid { grid-template-columns: 1fr; }
+      .lower-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark">L</div>
+        <span>Lingua</span>
+      </div>
+      <nav class="nav" aria-label="Main navigation">
+        <button class="nav-button active" data-view="Learn">
+          <span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-7 9 7"/><path d="M5 10v9h14v-9"/><path d="M9 19v-5h6v5"/></svg></span>
+          <span>Learn</span>
+        </button>
+        <button class="nav-button" data-view="Practice">
+          <span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1" fill="currentColor"/></svg></span>
+          <span>Practice</span>
+        </button>
+        <button class="nav-button" data-view="Progress">
+          <span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V10h4v10M10 20V4h4v16M16 20v-7h4v7"/></svg></span>
+          <span>Progress</span>
+        </button>
+        <button class="nav-button" data-view="Dictionary">
+          <span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5.5A2.5 2.5 0 016.5 3H11v16H6.5A2.5 2.5 0 004 21.5zM20 5.5A2.5 2.5 0 0017.5 3H13v16h4.5A2.5 2.5 0 0120 21.5z"/></svg></span>
+          <span>Dictionary</span>
+        </button>
+        <button class="nav-button" data-view="Achievements">
+          <span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="5"/><path d="M8.5 12L7 21l5-3 5 3-1.5-9"/></svg></span>
+          <span>Achievements</span>
+        </button>
+      </nav>
+      <div class="sidebar-bottom">
+        <button class="nav-button" data-view="Settings">
+          <span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.9l.1.1-1.8 1.8-.1-.1a1.7 1.7 0 00-1.9-.3 1.7 1.7 0 00-1 1.6v.2h-2.6V20a1.7 1.7 0 00-1-1.6 1.7 1.7 0 00-1.9.3l-.1.1L7.6 17l.1-.1a1.7 1.7 0 00.3-1.9A1.7 1.7 0 006.4 14h-.2v-2.6h.2A1.7 1.7 0 008 10.4a1.7 1.7 0 00-.3-1.9l-.1-.1 1.8-1.8.1.1a1.7 1.7 0 001.9.3A1.7 1.7 0 0012.4 5v-.2H15V5a1.7 1.7 0 001 1.6 1.7 1.7 0 001.9-.3l.1-.1 1.8 1.8-.1.1a1.7 1.7 0 00-.3 1.9A1.7 1.7 0 0021 11.4h.2V14H21a1.7 1.7 0 00-1.6 1z"/></svg></span>
+          <span>Settings</span>
+        </button>
+        <div class="profile">
+          <div class="avatar">AM</div>
+          <div class="profile-info">
+            <div class="profile-name">Alex Morgan</div>
+            <div class="profile-plan">Free plan</div>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <main>
+      <header class="topbar">
+        <label class="search">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M16 16l5 5"/></svg>
+          <input type="search" placeholder="Search a word or lesson" />
+        </label>
+        <div class="top-actions">
+          <div class="streak"><span class="streak-flame">🔥</span><span>12 day streak</span></div>
+          <button class="icon-button" aria-label="Notifications">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8a6 6 0 00-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg>
+          </button>
+        </div>
+      </header>
+
+      <section class="greeting">
+        <h1>Good morning, Alex</h1>
+        <p>Ready to learn something new today?</p>
+      </section>
+
+      <section class="hero">
+        <div class="hero-copy">
+          <div class="hero-label">Daily goal</div>
+          <h2>Practice for 15 minutes and keep your streak alive!</h2>
+          <p>One short session can make a big difference.</p>
+          <button class="hero-action" id="startLesson">Start today's lesson</button>
+        </div>
+        <div class="hero-art" aria-hidden="true">
+          <div class="hero-orb"></div>
+          <div class="hero-card">
+            <div class="hero-card-word">Bonjour</div>
+            <div class="hero-card-controls">
+              <div class="tiny-dots"><i></i><i></i><i></i></div>
+              <span style="color:#aaa;font-size:10px">1 / 8</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="section-heading">
+          <h2>Your languages</h2>
+          <button id="addLanguage">+ Add language</button>
+        </div>
+        <div class="language-grid">
+          <article class="language-card active" data-language="French">
+            <div class="flag fr">🇫🇷</div>
+            <div class="language-info">
+              <h3>French</h3>
+              <div class="level">Intermediate · A2</div>
+              <div class="progress-row">
+                <div class="progress-track"><div class="progress-fill purple" style="width:68%"></div></div>
+                <span class="percent">68%</span>
+              </div>
+            </div>
+          </article>
+          <article class="language-card" data-language="Arabic">
+            <div class="flag ar">🇸🇦</div>
+            <div class="language-info">
+              <h3>Arabic</h3>
+              <div class="level">Beginner · A1</div>
+              <div class="progress-row">
+                <div class="progress-track"><div class="progress-fill green" style="width:34%"></div></div>
+                <span class="percent">34%</span>
+              </div>
+            </div>
+          </article>
+          <article class="language-card" data-language="English">
+            <div class="flag en">🇬🇧</div>
+            <div class="language-info">
+              <h3>English</h3>
+              <div class="level">Advanced · B2</div>
+              <div class="progress-row">
+                <div class="progress-track"><div class="progress-fill orange" style="width:82%"></div></div>
+                <span class="percent">82%</span>
+              </div>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <section class="section lower-grid">
+        <div class="panel lessons-panel">
+          <div class="section-heading">
+            <h2>Continue learning</h2>
+            <button>View all</button>
+          </div>
+          <div class="lesson-list">
+            <div class="lesson">
+              <div class="lesson-icon purple">💬</div>
+              <div><div class="lesson-name">At the café</div><div class="lesson-meta">French · 12 min</div></div>
+              <button class="lesson-status">Continue</button>
+            </div>
+            <div class="lesson">
+              <div class="lesson-icon green">أ</div>
+              <div><div class="lesson-name">Daily greetings</div><div class="lesson-meta">Arabic · 8 min</div></div>
+              <button class="lesson-status">Start</button>
+            </div>
+            <div class="lesson">
+              <div class="lesson-icon blue">Aa</div>
+              <div><div class="lesson-name">Travel vocabulary</div><div class="lesson-meta">English · 15 min</div></div>
+              <button class="lesson-status done">Complete</button>
+            </div>
+          </div>
+        </div>
+        <div class="panel activity-panel">
+          <div class="section-heading"><h2>Activity</h2><button>This week</button></div>
+          <div class="stat-row">
+            <div class="stat purple"><div class="stat-value">4h 32m</div><div class="stat-label">Learning time</div></div>
+            <div class="stat orange"><div class="stat-value">86%</div><div class="stat-label">Avg. accuracy</div></div>
+          </div>
+          <div class="week-chart">
+            <div class="bar-wrap"><div class="bar" style="height:38px"></div><div class="day">M</div></div>
+            <div class="bar-wrap"><div class="bar active" style="height:56px"></div><div class="day">T</div></div>
+            <div class="bar-wrap"><div class="bar" style="height:43px"></div><div class="day">W</div></div>
+            <div class="bar-wrap"><div class="bar" style="height:64px"></div><div class="day">T</div></div>
+            <div class="bar-wrap"><div class="bar active" style="height:48px"></div><div class="day">F</div></div>
+            <div class="bar-wrap"><div class="bar" style="height:68px"></div><div class="day">S</div></div>
+            <div class="bar-wrap"><div class="bar" style="height:30px"></div><div class="day">S</div></div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    document.querySelectorAll('.nav-button').forEach(button => {
+      button.addEventListener('click', () => {
+        document.querySelectorAll('.nav-button').forEach(item => item.classList.remove('active'));
+        button.classList.add('active');
+      });
+    });
+
+    document.querySelectorAll('.language-card').forEach(card => {
+      card.addEventListener('click', () => {
+        document.querySelectorAll('.language-card').forEach(item => item.classList.remove('active'));
+        card.classList.add('active');
+      });
+    });
+
+    document.querySelectorAll('.lesson-status').forEach(button => {
+      button.addEventListener('click', () => {
+        button.textContent = 'Started';
+        button.classList.remove('done');
+      });
+    });
+
+    document.getElementById('startLesson').addEventListener('click', event => {
+      event.currentTarget.textContent = 'Lesson started';
+      event.currentTarget.style.background = '#2fb98d';
+    });
+
+    document.getElementById('addLanguage').addEventListener('click', event => {
+      event.currentTarget.textContent = 'Choose a language';
+    });
+  </script>
+</body>
+</html>
