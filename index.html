@@ -1069,22 +1069,28 @@
       setAssistantStatus(`Speaking in ${activeLanguage}…`);
     }
 
-    function replyToLearner(text) {
+    function replyToLearner(text, speakOutLoud = false) {
       const phrase = languageSpeech[activeLanguage];
       const asksForMeaning = /\b(translate|meaning|mean|what does)\b/i.test(text) || /ترجم|معنى/.test(text);
       const reply = asksForMeaning
-        ? `“${phrase.phrase}” means: ${phrase.meaning}`
-        : `Nice practice! I heard “${text}”. Now try saying: ${phrase.phrase} (${phrase.meaning})`;
+        ? `“${phrase.phrase}” means “${phrase.meaning}.” Great question! Let’s practice it together.`
+        : `Hey, nice job! I heard “${text}.” Try this with me: ${phrase.phrase} (${phrase.meaning})`;
+      const spokenReply = {
+        French: `Bravo ! J'ai entendu « ${text} ». Répète après moi : ${phrase.phrase}`,
+        Arabic: `أحسنت! سمعتك تقول: ${text}. قل معي: ${phrase.phrase}`,
+        English: `Hey, nice job! I'm glad we're practicing together. Say it with me: ${phrase.phrase}.`
+      }[activeLanguage];
       addAssistantMessage('tutor', reply, phrase.phrase);
-      setAssistantStatus('Tap “Hear phrase” to listen, then try repeating it.');
+      if (speakOutLoud) speakPhrase(spokenReply);
+      else setAssistantStatus('Tap “Hear phrase” to listen, then try repeating it.');
     }
 
-    function handleLearnerMessage(text) {
+    function handleLearnerMessage(text, speakOutLoud = false) {
       const cleanText = text.trim();
       if (!cleanText) return;
       addAssistantMessage('learner', cleanText);
       assistantInput.value = '';
-      replyToLearner(cleanText);
+      replyToLearner(cleanText, speakOutLoud);
     }
 
     function updateAssistantLanguage(language) {
@@ -1147,7 +1153,7 @@
       };
       recognition.onresult = event => {
         const transcript = event.results[0][0].transcript;
-        handleLearnerMessage(transcript);
+        handleLearnerMessage(transcript, true);
       };
       recognition.onerror = event => {
         const messages = {
