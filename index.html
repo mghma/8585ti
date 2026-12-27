@@ -500,6 +500,7 @@
       font-size: 13px;
       font-weight: 800;
     }
+    .assistant-launcher[hidden] { display: none; }
     .assistant-launcher-mark {
       width: 30px;
       height: 30px;
@@ -878,7 +879,7 @@
     </main>
   </div>
 
-  <button class="assistant-launcher" id="assistantLauncher" type="button" aria-controls="assistantPanel" aria-expanded="false">
+  <button class="assistant-launcher" id="assistantLauncher" type="button" aria-controls="assistantPanel" aria-expanded="false" hidden>
     <span class="assistant-launcher-mark" lang="ar" aria-hidden="true">م</span>
     <span class="assistant-launcher-label"><span>Chat with Mosaad</span><span class="assistant-launcher-arabic" lang="ar" dir="rtl">مساعد موساد</span></span>
   </button>
