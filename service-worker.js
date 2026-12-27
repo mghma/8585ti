@@ -1,7 +1,8 @@
-const CACHE_NAME = "lingua-static-v4";
+const CACHE_NAME = "lingua-static-v5";
 const PRECACHE_FILES = [
   "./",
   "./index.html",
+  "./data/arabic-words-10000.json",
   "./manifest.webmanifest",
   "./icons/icon-192.png",
   "./icons/icon-512.png",

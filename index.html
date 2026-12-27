@@ -436,7 +436,23 @@
     }
     .dictionary-category.active { border-color: var(--purple); background: var(--purple); color: #fff; }
     .dictionary-result-count { margin: 0 0 11px; color: var(--muted); font-size: 11px; }
+    .dictionary-attribution { margin: -4px 0 12px; color: var(--muted); font-size: 11px; }
+    .dictionary-attribution a { color: var(--purple); font-weight: 700; }
     .dictionary-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .dictionary-load-more {
+      display: block;
+      min-height: 40px;
+      margin: 16px auto 0;
+      padding: 0 16px;
+      border: 1px solid #ded7ff;
+      border-radius: 11px;
+      background: #fff;
+      color: var(--purple);
+      font-size: 12px;
+      font-weight: 800;
+    }
+    .dictionary-load-more:hover { background: var(--purple-pale); }
+    .dictionary-load-more[hidden] { display: none; }
     .dictionary-card {
       min-width: 0;
       min-height: 88px;
@@ -841,6 +857,7 @@
           <div class="dictionary-modes" role="group" aria-label="Choose an Arabic variety">
             <button class="dictionary-mode" id="msaMode" type="button" aria-pressed="true">Modern Standard Arabic</button>
             <button class="dictionary-mode" id="algerianMode" type="button" aria-pressed="false">Algerian Darija · الدارجة الجزائرية</button>
+            <button class="dictionary-mode" id="largeMsaMode" type="button" aria-pressed="false">10,000-word dictionary</button>
           </div>
         </div>
         <div class="dictionary-toolbar">
@@ -851,7 +868,12 @@
           <div class="dictionary-categories" id="dictionaryCategories" aria-label="Filter words by topic"></div>
         </div>
         <p class="dictionary-result-count" id="dictionaryResultCount" aria-live="polite"></p>
+        <p class="dictionary-attribution" id="dictionaryAttribution" hidden>
+          Definitions and entries: Arabic WordNet and Open English WordNet. Latin transliterations are automatically generated.
+          <a href="./SOURCES.md" target="_blank" rel="noopener">Sources and licenses</a>
+        </p>
         <div class="dictionary-grid" id="dictionaryGrid"></div>
+        <button class="dictionary-load-more" id="dictionaryLoadMore" type="button" hidden>Show more words</button>
       </section>
     </main>
   </div>
@@ -1060,19 +1082,31 @@
     const dictionarySearch = document.getElementById('dictionarySearch');
     const dictionaryCategories = document.getElementById('dictionaryCategories');
     const dictionaryResultCount = document.getElementById('dictionaryResultCount');
+    const dictionaryAttribution = document.getElementById('dictionaryAttribution');
+    const dictionaryLoadMore = document.getElementById('dictionaryLoadMore');
     let activeDictionaryCategory = 'All topics';
     let activeArabicCollection = 'msa';
+    let largeMsaEntries = null;
+    let largeMsaLoadFailed = false;
+    let dictionaryPageSize = 100;
     const msaMode = document.getElementById('msaMode');
     const algerianMode = document.getElementById('algerianMode');
+    const largeMsaMode = document.getElementById('largeMsaMode');
     const dictionaryTitle = document.getElementById('dictionaryTitle');
     const dictionaryDescription = document.getElementById('dictionaryDescription');
 
     function currentArabicEntries() {
-      return activeArabicCollection === 'algerian' ? algerianArabicEntries : arabicWords;
+      if (activeArabicCollection === 'algerian') return algerianArabicEntries;
+      if (activeArabicCollection === 'largeMsa') return largeMsaEntries || [];
+      return arabicWords;
     }
 
     function renderDictionaryCategories() {
       const entries = currentArabicEntries();
+      if (activeArabicCollection === 'largeMsa' && !largeMsaEntries) {
+        dictionaryCategories.replaceChildren();
+        return;
+      }
       const topics = ['All topics', ...new Set(entries.map(entry => entry.category))];
       dictionaryCategories.replaceChildren();
       topics.forEach(topic => {
@@ -1083,6 +1117,7 @@
         button.setAttribute('aria-pressed', String(topic === activeDictionaryCategory));
         button.addEventListener('click', () => {
           activeDictionaryCategory = topic;
+          dictionaryPageSize = 100;
           renderDictionaryCategories();
           renderArabicDictionary();
         });
@@ -1092,6 +1127,14 @@
 
     function renderArabicDictionary() {
       const entries = currentArabicEntries();
+      dictionaryLoadMore.hidden = true;
+      if (activeArabicCollection === 'largeMsa' && !largeMsaEntries) {
+        dictionaryGrid.replaceChildren();
+        dictionaryResultCount.textContent = largeMsaLoadFailed
+          ? 'The 10,000-word dictionary could not be loaded. Check your connection and try selecting it again.'
+          : 'Loading the 10,000-word dictionary…';
+        return;
+      }
       const query = dictionarySearch.value.trim().toLocaleLowerCase();
       const filteredWords = entries.filter(word => {
         const matchesCategory = activeDictionaryCategory === 'All topics' || word.category === activeDictionaryCategory;
@@ -1104,7 +1147,9 @@
       const collectionPhraseCount = entries.length - collectionCount;
       dictionaryResultCount.textContent = activeArabicCollection === 'algerian'
         ? `${filteredWords.length} results · ${wordCount} words · ${phraseCount} phrases (starter collection: ${collectionCount} words, ${collectionPhraseCount} phrases)`
-        : `${filteredWords.length} of ${entries.length} words`;
+        : activeArabicCollection === 'largeMsa'
+          ? `Showing ${Math.min(dictionaryPageSize, filteredWords.length)} of ${filteredWords.length} matches · ${entries.length.toLocaleString()} total words`
+          : `${filteredWords.length} of ${entries.length} words`;
       dictionaryGrid.replaceChildren();
 
       if (!filteredWords.length) {
@@ -1115,7 +1160,7 @@
         return;
       }
 
-      filteredWords.forEach(word => {
+      filteredWords.slice(0, dictionaryPageSize).forEach(word => {
         const card = document.createElement('article');
         card.className = 'dictionary-card';
         const details = document.createElement('div');
@@ -1165,28 +1210,58 @@
         card.append(details, audio);
         dictionaryGrid.append(card);
       });
+      dictionaryLoadMore.hidden = activeArabicCollection !== 'largeMsa' || dictionaryPageSize >= filteredWords.length;
     }
 
-    function selectArabicCollection(collection) {
+    async function selectArabicCollection(collection) {
       activeArabicCollection = collection;
       activeDictionaryCategory = 'All topics';
+      dictionaryPageSize = 100;
       const isAlgerian = collection === 'algerian';
-      msaMode.setAttribute('aria-pressed', String(!isAlgerian));
+      const isLargeMsa = collection === 'largeMsa';
+      dictionaryAttribution.hidden = !isLargeMsa;
+      msaMode.setAttribute('aria-pressed', String(collection === 'msa'));
       algerianMode.setAttribute('aria-pressed', String(isAlgerian));
-      dictionaryTitle.textContent = isAlgerian ? 'Everyday Algerian Arabic' : 'Arabic word library';
+      largeMsaMode.setAttribute('aria-pressed', String(isLargeMsa));
+      dictionaryTitle.textContent = isAlgerian ? 'Everyday Algerian Arabic' : isLargeMsa ? '10,000 Arabic words' : 'Arabic word library';
       dictionaryDescription.textContent = isAlgerian
         ? 'An original starter set in Algerian Darija with Arabic script, Latin pronunciation, English meanings, and context. Spellings vary by region; audio is generated by your device, not studio-recorded.'
-        : '100 useful Modern Standard Arabic words, with pronunciation and English meanings.';
+        : isLargeMsa
+          ? 'Explore 10,000 Arabic entries with English definitions, generated Latin transliterations, topic filters, search, and device-generated speech. Definitions and licensing details are in SOURCES.md.'
+          : '100 useful Modern Standard Arabic words, with pronunciation and English meanings.';
       dictionarySearch.placeholder = isAlgerian
         ? 'Search Darija, pronunciation, or English'
         : 'Search Arabic, transliteration, or English';
+      if (isLargeMsa && !largeMsaEntries) {
+        largeMsaLoadFailed = false;
+        try {
+          const response = await fetch('./data/arabic-words-10000.json');
+          if (!response.ok) throw new Error(`Dictionary request failed: ${response.status}`);
+          const entries = await response.json();
+          if (!Array.isArray(entries) || entries.length !== 10000) {
+            throw new Error('The dictionary data has an unexpected format.');
+          }
+          largeMsaEntries = entries;
+        } catch (error) {
+          console.error('Unable to load the 10,000-word Arabic dictionary.', error);
+          largeMsaLoadFailed = true;
+        }
+      }
       renderDictionaryCategories();
       renderArabicDictionary();
     }
 
     msaMode.addEventListener('click', () => selectArabicCollection('msa'));
     algerianMode.addEventListener('click', () => selectArabicCollection('algerian'));
-    dictionarySearch.addEventListener('input', renderArabicDictionary);
+    largeMsaMode.addEventListener('click', () => selectArabicCollection('largeMsa'));
+    dictionarySearch.addEventListener('input', () => {
+      dictionaryPageSize = 100;
+      renderArabicDictionary();
+    });
+    dictionaryLoadMore.addEventListener('click', () => {
+      dictionaryPageSize += 100;
+      renderArabicDictionary();
+    });
     renderDictionaryCategories();
     renderArabicDictionary();
 
