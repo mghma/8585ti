@@ -395,6 +395,18 @@
     .dictionary-intro { margin-bottom: 22px; }
     .dictionary-intro h1 { margin: 0 0 6px; font-size: 27px; letter-spacing: -.7px; }
     .dictionary-intro p { margin: 0; color: var(--muted); font-size: 13px; }
+    .dictionary-modes { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+    .dictionary-mode {
+      min-height: 36px;
+      padding: 0 14px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: #fff;
+      color: #686a74;
+      font-size: 12px;
+      font-weight: 750;
+    }
+    .dictionary-mode[aria-pressed="true"] { border-color: var(--purple); background: var(--purple-pale); color: var(--purple); }
     .dictionary-toolbar { display: grid; gap: 14px; margin-bottom: 18px; }
     .dictionary-search {
       width: 100%;
@@ -824,8 +836,12 @@
       </div>
       <section class="dictionary-view" id="dictionaryView" hidden>
         <div class="dictionary-intro">
-          <h1>Arabic word library</h1>
-          <p>100 useful Modern Standard Arabic words, with pronunciation and English meanings.</p>
+          <h1 id="dictionaryTitle">Arabic word library</h1>
+          <p id="dictionaryDescription">100 useful Modern Standard Arabic words, with pronunciation and English meanings.</p>
+          <div class="dictionary-modes" role="group" aria-label="Choose an Arabic variety">
+            <button class="dictionary-mode" id="msaMode" type="button" aria-pressed="true">Modern Standard Arabic</button>
+            <button class="dictionary-mode" id="algerianMode" type="button" aria-pressed="false">Algerian Darija · الدارجة الجزائرية</button>
+          </div>
         </div>
         <div class="dictionary-toolbar">
           <label class="dictionary-search">
@@ -976,6 +992,68 @@
       { arabic: 'صعب', transliteration: "sa'b", meaning: 'difficult', category: 'Adjectives' },
       { arabic: 'سريع', transliteration: "sari'", meaning: 'fast', category: 'Adjectives' }
     ];
+    const algerianArabicEntries = [
+      { arabic: 'سلام', transliteration: 'salam', meaning: 'hello; peace', category: 'Greetings', type: 'Word', usage: 'A casual greeting used throughout the day.' },
+      { arabic: 'صحا', transliteration: 'saha', meaning: 'thanks; cheers', category: 'Greetings', type: 'Word', usage: 'A friendly everyday way to say thanks.' },
+      { arabic: 'يعطيك الصحة', transliteration: 'yaatik saha', meaning: 'thank you; well done', category: 'Greetings', type: 'Phrase', usage: 'Literally “may He give you health”; a warm thank-you.' },
+      { arabic: 'لاباس؟', transliteration: 'labas?', meaning: 'are you okay?; how are things?', category: 'Greetings', type: 'Phrase', usage: 'A common informal check-in.' },
+      { arabic: 'واش راك؟', transliteration: 'wach rak?', meaning: 'how are you? (to a man)', category: 'Greetings', type: 'Phrase', usage: 'A familiar greeting addressed to a man.' },
+      { arabic: 'واش راكي؟', transliteration: 'wach raki?', meaning: 'how are you? (to a woman)', category: 'Greetings', type: 'Phrase', usage: 'A familiar greeting addressed to a woman.' },
+      { arabic: 'الحمد لله', transliteration: 'el-hamdulillah', meaning: 'thank God; I’m fine, thank God', category: 'Greetings', type: 'Phrase', usage: 'A common answer to “how are you?”' },
+      { arabic: 'بسلامة', transliteration: 'bslama', meaning: 'goodbye; go safely', category: 'Greetings', type: 'Word', usage: 'A warm everyday farewell.' },
+      { arabic: 'إيه', transliteration: 'ih', meaning: 'yes', category: 'Everyday words', type: 'Word', usage: 'A common spoken yes.' },
+      { arabic: 'لا', transliteration: 'la', meaning: 'no', category: 'Everyday words', type: 'Word', usage: 'A simple no.' },
+      { arabic: 'واش', transliteration: 'wach', meaning: 'what; a question marker', category: 'Questions', type: 'Word', usage: 'Often starts a question, as in “wach rak?”' },
+      { arabic: 'شكون', transliteration: 'shkun', meaning: 'who', category: 'Questions', type: 'Word', usage: 'Ask who someone is or who did something.' },
+      { arabic: 'وين', transliteration: 'win', meaning: 'where', category: 'Questions', type: 'Word', usage: 'Ask where a person or place is.' },
+      { arabic: 'علاش', transliteration: 'aalash', meaning: 'why', category: 'Questions', type: 'Word', usage: 'Ask for a reason.' },
+      { arabic: 'كيفاش', transliteration: 'kifash', meaning: 'how', category: 'Questions', type: 'Word', usage: 'Ask how something happens or works.' },
+      { arabic: 'وقتاش', transliteration: 'waqtash', meaning: 'when', category: 'Questions', type: 'Word', usage: 'Ask when something will happen.' },
+      { arabic: 'شحال', transliteration: 'shhal', meaning: 'how much; how many', category: 'Questions', type: 'Word', usage: 'Ask the price or a quantity.' },
+      { arabic: 'بشحال؟', transliteration: 'bshhal?', meaning: 'how much does it cost?', category: 'Shopping & money', type: 'Phrase', usage: 'A useful question when shopping.' },
+      { arabic: 'أنا', transliteration: 'ana', meaning: 'I; me', category: 'People & family', type: 'Word', usage: 'The first-person pronoun.' },
+      { arabic: 'نتا', transliteration: 'nta', meaning: 'you (to a man)', category: 'People & family', type: 'Word', usage: 'Informal singular “you,” masculine.' },
+      { arabic: 'نتي', transliteration: 'nti', meaning: 'you (to a woman)', category: 'People & family', type: 'Word', usage: 'Informal singular “you,” feminine.' },
+      { arabic: 'خويا', transliteration: 'khoya', meaning: 'my brother; bro', category: 'People & family', type: 'Word', usage: 'An affectionate way to address a brother or male friend.' },
+      { arabic: 'ختي', transliteration: 'khti', meaning: 'my sister', category: 'People & family', type: 'Word', usage: 'An affectionate word for a sister.' },
+      { arabic: 'دار', transliteration: 'dar', meaning: 'home; house', category: 'Places', type: 'Word', usage: 'A familiar everyday word for home.' },
+      { arabic: 'زنقة', transliteration: 'zenqa', meaning: 'street; alley', category: 'Places', type: 'Word', usage: 'A street or small lane.' },
+      { arabic: 'قهوة', transliteration: 'qahwa', meaning: 'coffee; café', category: 'Food & drink', type: 'Word', usage: 'Can mean the drink or, by context, a café.' },
+      { arabic: 'ماء', transliteration: 'ma', meaning: 'water', category: 'Food & drink', type: 'Word', usage: 'A short everyday pronunciation of water.' },
+      { arabic: 'خبز', transliteration: 'khobz', meaning: 'bread', category: 'Food & drink', type: 'Word', usage: 'A staple food, commonly bought fresh.' },
+      { arabic: 'حليب', transliteration: 'hlib', meaning: 'milk', category: 'Food & drink', type: 'Word', usage: 'Milk; the first vowel is very short in speech.' },
+      { arabic: 'ماكلة', transliteration: 'makla', meaning: 'food; a meal', category: 'Food & drink', type: 'Word', usage: 'Informal everyday word for food or a meal.' },
+      { arabic: 'بنين', transliteration: 'bnin', meaning: 'tasty; delicious', category: 'Food & drink', type: 'Word', usage: 'A common compliment for food.' },
+      { arabic: 'نحب', transliteration: 'nheb', meaning: 'I want; I like; I love', category: 'Common verbs', type: 'Word', usage: 'Meaning depends on context: wanting or liking/loving.' },
+      { arabic: 'نروح', transliteration: 'nrouh', meaning: 'I go; I’m going', category: 'Common verbs', type: 'Word', usage: 'Used when saying where you are going.' },
+      { arabic: 'نجي', transliteration: 'nji', meaning: 'I come; I’ll come', category: 'Common verbs', type: 'Word', usage: 'Used for coming or saying you’ll come.' },
+      { arabic: 'ناكل', transliteration: 'nakol', meaning: 'I eat', category: 'Common verbs', type: 'Word', usage: 'First-person form of “eat.”' },
+      { arabic: 'نشرب', transliteration: 'neshreb', meaning: 'I drink', category: 'Common verbs', type: 'Word', usage: 'First-person form of “drink.”' },
+      { arabic: 'نهدر', transliteration: 'nehder', meaning: 'I talk; I speak', category: 'Common verbs', type: 'Word', usage: 'Everyday verb for talking.' },
+      { arabic: 'نفهم', transliteration: 'nefhem', meaning: 'I understand', category: 'Common verbs', type: 'Word', usage: 'Use it to say you understand.' },
+      { arabic: 'ما فهمتش', transliteration: 'ma fhemtsh', meaning: 'I didn’t understand', category: 'Common phrases', type: 'Phrase', usage: 'A handy phrase to ask someone to repeat or explain.' },
+      { arabic: 'عاود من فضلك', transliteration: 'aawed men fadlek', meaning: 'repeat, please', category: 'Common phrases', type: 'Phrase', usage: 'Politely ask someone to say something again.' },
+      { arabic: 'درك', transliteration: 'dorka', meaning: 'now', category: 'Time', type: 'Word', usage: 'A common Algerian word for “now.”' },
+      { arabic: 'غدوة', transliteration: 'ghodwa', meaning: 'tomorrow', category: 'Time', type: 'Word', usage: 'The day after today.' },
+      { arabic: 'اليوم', transliteration: 'lyum', meaning: 'today', category: 'Time', type: 'Word', usage: 'This day.' },
+      { arabic: 'بزاف', transliteration: 'bezaf', meaning: 'a lot; very much', category: 'Everyday words', type: 'Word', usage: 'Adds emphasis or means “many/much.”' },
+      { arabic: 'برك', transliteration: 'berk', meaning: 'only; just; enough', category: 'Everyday words', type: 'Word', usage: 'Meaning changes a little by context.' },
+      { arabic: 'صح', transliteration: 'sah', meaning: 'right; correct; okay', category: 'Everyday words', type: 'Word', usage: 'A casual way to agree or confirm.' },
+      { arabic: 'مليح', transliteration: 'mlih', meaning: 'good; nice', category: 'Descriptions', type: 'Word', usage: 'Masculine form; feminine is “mliha.”' },
+      { arabic: 'مليحة', transliteration: 'mliha', meaning: 'good; nice (feminine)', category: 'Descriptions', type: 'Word', usage: 'Feminine form of “mlih.”' },
+      { arabic: 'صغير', transliteration: 'sghir', meaning: 'small; young', category: 'Descriptions', type: 'Word', usage: 'Masculine form; feminine is “sghira.”' },
+      { arabic: 'سخون', transliteration: 'skhoun', meaning: 'hot; warm', category: 'Descriptions', type: 'Word', usage: 'Often describes weather, food, or a drink.' },
+      { arabic: 'بارد', transliteration: 'berd', meaning: 'cold; cool', category: 'Descriptions', type: 'Word', usage: 'Describes cold weather, food, or a drink.' },
+      { arabic: 'راني جاي', transliteration: 'rani jay', meaning: 'I’m coming (said by a man)', category: 'Common phrases', type: 'Phrase', usage: '“Rani” means “I am”; “jay” is masculine “coming.”' },
+      { arabic: 'راني جاية', transliteration: 'rani jaya', meaning: 'I’m coming (said by a woman)', category: 'Common phrases', type: 'Phrase', usage: 'Feminine version of “rani jay.”' },
+      { arabic: 'وين راك؟', transliteration: 'win rak?', meaning: 'where are you? (to a man)', category: 'Places', type: 'Phrase', usage: 'Ask a man where he is.' },
+      { arabic: 'وين راكي؟', transliteration: 'win raki?', meaning: 'where are you? (to a woman)', category: 'Places', type: 'Phrase', usage: 'Ask a woman where she is.' },
+      { arabic: 'نحب قهوة', transliteration: 'nheb qahwa', meaning: 'I’d like coffee', category: 'Food & drink', type: 'Phrase', usage: 'A simple casual café order.' },
+      { arabic: 'الحساب من فضلك', transliteration: 'el-hsab men fadlek', meaning: 'the bill, please', category: 'Food & drink', type: 'Phrase', usage: 'Ask for the check at a café or restaurant.' },
+      { arabic: 'وين كاين؟', transliteration: 'win kayen?', meaning: 'where is it? (masculine)', category: 'Places', type: 'Phrase', usage: 'Ask where a masculine-noun place or item is.' },
+      { arabic: 'وين كاينة؟', transliteration: 'win kayna?', meaning: 'where is it? (feminine)', category: 'Places', type: 'Phrase', usage: 'Ask where a feminine-noun place or item is.' },
+      { arabic: 'ماكانش مشكل', transliteration: 'makanch moshkel', meaning: 'no problem', category: 'Common phrases', type: 'Phrase', usage: 'A casual reassurance.' }
+    ];
     const dictionaryView = document.getElementById('dictionaryView');
     const dashboardView = document.getElementById('dashboardView');
     const dictionaryGrid = document.getElementById('dictionaryGrid');
@@ -983,15 +1061,50 @@
     const dictionaryCategories = document.getElementById('dictionaryCategories');
     const dictionaryResultCount = document.getElementById('dictionaryResultCount');
     let activeDictionaryCategory = 'All topics';
+    let activeArabicCollection = 'msa';
+    const msaMode = document.getElementById('msaMode');
+    const algerianMode = document.getElementById('algerianMode');
+    const dictionaryTitle = document.getElementById('dictionaryTitle');
+    const dictionaryDescription = document.getElementById('dictionaryDescription');
+
+    function currentArabicEntries() {
+      return activeArabicCollection === 'algerian' ? algerianArabicEntries : arabicWords;
+    }
+
+    function renderDictionaryCategories() {
+      const entries = currentArabicEntries();
+      const topics = ['All topics', ...new Set(entries.map(entry => entry.category))];
+      dictionaryCategories.replaceChildren();
+      topics.forEach(topic => {
+        const button = document.createElement('button');
+        button.className = `dictionary-category${topic === activeDictionaryCategory ? ' active' : ''}`;
+        button.type = 'button';
+        button.textContent = topic === 'All topics' ? `All ${entries.length}` : topic;
+        button.setAttribute('aria-pressed', String(topic === activeDictionaryCategory));
+        button.addEventListener('click', () => {
+          activeDictionaryCategory = topic;
+          renderDictionaryCategories();
+          renderArabicDictionary();
+        });
+        dictionaryCategories.append(button);
+      });
+    }
 
     function renderArabicDictionary() {
+      const entries = currentArabicEntries();
       const query = dictionarySearch.value.trim().toLocaleLowerCase();
-      const filteredWords = arabicWords.filter(word => {
+      const filteredWords = entries.filter(word => {
         const matchesCategory = activeDictionaryCategory === 'All topics' || word.category === activeDictionaryCategory;
-        const matchesSearch = !query || `${word.arabic} ${word.transliteration} ${word.meaning} ${word.category}`.toLocaleLowerCase().includes(query);
+        const matchesSearch = !query || `${word.arabic} ${word.transliteration} ${word.meaning} ${word.category} ${word.usage || ''} ${word.type || ''}`.toLocaleLowerCase().includes(query);
         return matchesCategory && matchesSearch;
       });
-      dictionaryResultCount.textContent = `${filteredWords.length} of ${arabicWords.length} words`;
+      const wordCount = filteredWords.filter(word => word.type !== 'Phrase').length;
+      const phraseCount = filteredWords.length - wordCount;
+      const collectionCount = entries.filter(word => word.type !== 'Phrase').length;
+      const collectionPhraseCount = entries.length - collectionCount;
+      dictionaryResultCount.textContent = activeArabicCollection === 'algerian'
+        ? `${filteredWords.length} results · ${wordCount} words · ${phraseCount} phrases (starter collection: ${collectionCount} words, ${collectionPhraseCount} phrases)`
+        : `${filteredWords.length} of ${entries.length} words`;
       dictionaryGrid.replaceChildren();
 
       if (!filteredWords.length) {
@@ -1016,13 +1129,19 @@
         meaning.textContent = word.meaning;
         const transliteration = document.createElement('div');
         transliteration.className = 'dictionary-transliteration';
-        transliteration.textContent = `${word.transliteration} · ${word.category}`;
+        transliteration.textContent = `${word.transliteration} · ${word.type || 'Word'} · ${word.category}`;
         details.append(arabic, meaning, transliteration);
+        if (word.usage) {
+          const usage = document.createElement('div');
+          usage.className = 'dictionary-transliteration';
+          usage.textContent = word.usage;
+          details.append(usage);
+        }
         const audio = document.createElement('button');
         audio.className = 'dictionary-audio';
         audio.type = 'button';
         audio.textContent = '▶';
-        audio.setAttribute('aria-label', `Hear ${word.arabic}`);
+        audio.setAttribute('aria-label', `Hear ${word.arabic}, pronounced ${word.transliteration}`);
         audio.addEventListener('click', () => {
           if (!('speechSynthesis' in window)) {
             dictionaryResultCount.textContent = 'Speech playback is not available in this browser.';
@@ -1030,9 +1149,17 @@
           }
           window.speechSynthesis.cancel();
           const utterance = new SpeechSynthesisUtterance(word.arabic);
-          utterance.lang = 'ar-SA';
-          const arabicVoice = window.speechSynthesis.getVoices().find(voice => voice.lang.toLowerCase().startsWith('ar'));
+          utterance.lang = activeArabicCollection === 'algerian' ? 'ar-DZ' : 'ar-SA';
+          const voices = window.speechSynthesis.getVoices();
+          const arabicVoice = activeArabicCollection === 'algerian'
+            ? voices.find(voice => voice.lang.toLowerCase().startsWith('ar-dz')) ||
+              voices.find(voice => voice.lang.toLowerCase().startsWith('ar'))
+            : voices.find(voice => voice.lang.toLowerCase().startsWith('ar-sa')) ||
+              voices.find(voice => voice.lang.toLowerCase().startsWith('ar'));
           if (arabicVoice) utterance.voice = arabicVoice;
+          utterance.onerror = () => {
+            dictionaryResultCount.textContent = 'Audio playback failed. Check your device audio settings and try again.';
+          };
           window.speechSynthesis.speak(utterance);
         });
         card.append(details, audio);
@@ -1040,25 +1167,27 @@
       });
     }
 
-    const dictionaryTopics = ['All topics', ...new Set(arabicWords.map(word => word.category))];
-    dictionaryTopics.forEach(topic => {
-      const button = document.createElement('button');
-      button.className = `dictionary-category${topic === activeDictionaryCategory ? ' active' : ''}`;
-      button.type = 'button';
-      button.textContent = topic === 'All topics' ? `All ${arabicWords.length}` : topic;
-      button.setAttribute('aria-pressed', String(topic === activeDictionaryCategory));
-      button.addEventListener('click', () => {
-        activeDictionaryCategory = topic;
-        dictionaryCategories.querySelectorAll('.dictionary-category').forEach(categoryButton => {
-          const isActive = categoryButton === button;
-          categoryButton.classList.toggle('active', isActive);
-          categoryButton.setAttribute('aria-pressed', String(isActive));
-        });
-        renderArabicDictionary();
-      });
-      dictionaryCategories.append(button);
-    });
+    function selectArabicCollection(collection) {
+      activeArabicCollection = collection;
+      activeDictionaryCategory = 'All topics';
+      const isAlgerian = collection === 'algerian';
+      msaMode.setAttribute('aria-pressed', String(!isAlgerian));
+      algerianMode.setAttribute('aria-pressed', String(isAlgerian));
+      dictionaryTitle.textContent = isAlgerian ? 'Everyday Algerian Arabic' : 'Arabic word library';
+      dictionaryDescription.textContent = isAlgerian
+        ? 'An original starter set in Algerian Darija with Arabic script, Latin pronunciation, English meanings, and context. Spellings vary by region; audio is generated by your device, not studio-recorded.'
+        : '100 useful Modern Standard Arabic words, with pronunciation and English meanings.';
+      dictionarySearch.placeholder = isAlgerian
+        ? 'Search Darija, pronunciation, or English'
+        : 'Search Arabic, transliteration, or English';
+      renderDictionaryCategories();
+      renderArabicDictionary();
+    }
+
+    msaMode.addEventListener('click', () => selectArabicCollection('msa'));
+    algerianMode.addEventListener('click', () => selectArabicCollection('algerian'));
     dictionarySearch.addEventListener('input', renderArabicDictionary);
+    renderDictionaryCategories();
     renderArabicDictionary();
 
     const languageSpeech = {
