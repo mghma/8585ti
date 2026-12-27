@@ -859,7 +859,7 @@
       <button class="assistant-close" id="assistantClose" type="button" aria-label="Close conversation with Mosaad">×</button>
     </header>
     <div class="assistant-messages" id="assistantMessages" aria-live="polite">
-      <div class="assistant-message tutor">Hey brother, it’s Mosaad. Pick a language and tap the talk button. We can chat, and I’ll explain words naturally as we go.</div>
+      <div class="assistant-message tutor">Hey brother, it’s Mosaad. Pick Arabic and say “describe all Arabic words.” I’ll explain all 100 words one by one, or say “next” to continue.</div>
     </div>
     <div class="assistant-status" id="assistantStatus" role="status">Tap the talk button to start a voice chat.</div>
     <form class="assistant-composer" id="assistantForm">
@@ -1236,17 +1236,73 @@
       ],
     };
 
+    let arabicDescriptionIndex = 0;
+
+    function arabicUsageContext(category) {
+      const contexts = {
+        'Greetings': 'greetings and polite conversation',
+        'Pronouns & questions': 'pronouns or questions about people and things',
+        'People & family': 'talking about people and family relationships',
+        'Food & drink': 'talking about meals and drinks',
+        'Places & travel': 'talking about locations and travel',
+        'Numbers': 'counting and giving quantities',
+        'Time': 'talking about times, days, and schedules',
+        'Common verbs': 'describing actions',
+        'Adjectives': 'describing people, places, and things'
+      };
+      return contexts[category] || 'everyday conversation';
+    }
+
+    function describeArabicWord(word, position) {
+      return `Word ${position + 1} of ${arabicWords.length}: ${word.arabic} means “${word.meaning}.” Its transliteration is “${word.transliteration}.” It belongs to the ${word.category} topic and is used for ${arabicUsageContext(word.category)} in Modern Standard Arabic.`;
+    }
+
     function getFallbackReply(text) {
       const language = languageSpeech[activeLanguage];
       const normalized = text.toLocaleLowerCase()
         .normalize('NFD')
         .replace(/[\u0300-\u036f]/g, '')
         .replace(/[أإآ]/g, 'ا');
+      const asksToDescribeAll =
+        /\b(all|every)\s+(the\s+)?arabic\s+words\b/.test(normalized) ||
+        /\bdescribe\s+(all|every)\b/.test(normalized) ||
+        /كل الكلمات العربية|جميع الكلمات العربية|كل الكلمات/.test(normalized);
+
+      if (asksToDescribeAll) {
+        activeLanguage = 'Arabic';
+        assistantLanguage.value = 'Arabic';
+        document.querySelectorAll('.language-card').forEach(card => {
+          card.classList.toggle('active', card.dataset.language === 'Arabic');
+        });
+        arabicDescriptionIndex = 0;
+        return `Brother, I’ll describe all ${arabicWords.length} Arabic words one at a time. ${describeArabicWord(arabicWords[0], 0)} Say “next” whenever you’re ready.`;
+      }
+
+      if (activeLanguage === 'Arabic' &&
+          (/(^|\s)(next|continue|التالي|التاليه|استمر)([.!؟؟\s]|$)/i.test(normalized) ||
+           normalized === 'next')) {
+        if (arabicDescriptionIndex >= arabicWords.length - 1) {
+          return `You’ve reached the end of the 100-word library. Say “describe all Arabic words” to start again, or ask for a word by name.`;
+        }
+        arabicDescriptionIndex += 1;
+        return `${describeArabicWord(arabicWords[arabicDescriptionIndex], arabicDescriptionIndex)} Say “next” for the next word.`;
+      }
+
       const matches = fallbackVocabulary[activeLanguage].filter(([word]) => {
         const normalizedWord = word.toLocaleLowerCase()
           .normalize('NFD')
           .replace(/[\u0300-\u036f]/g, '')
           .replace(/[أإآ]/g, 'ا');
+        if (activeLanguage === 'Arabic') {
+          const arabicTokens = normalized
+            .replace(/[،,.;!?؟]/g, ' ')
+            .split(/\s+/)
+            .filter(Boolean);
+          if (!normalizedWord.includes(' ')) {
+            return arabicTokens.includes(normalizedWord);
+          }
+          return normalized.includes(normalizedWord);
+        }
         return normalized.includes(normalizedWord);
       }).slice(0, 4);
 
