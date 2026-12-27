@@ -861,7 +861,7 @@
     <div class="assistant-messages" id="assistantMessages" aria-live="polite">
       <div class="assistant-message tutor">Hey brother, it’s Mosaad. Pick a language and tap the talk button. We can chat, and I’ll explain words naturally as we go.</div>
     </div>
-    <div class="assistant-status" id="assistantStatus" role="status">Connect Mosaad’s AI to start a voice chat.</div>
+    <div class="assistant-status" id="assistantStatus" role="status">Tap the talk button to start a voice chat.</div>
     <form class="assistant-composer" id="assistantForm">
       <button class="assistant-voice-toggle" id="assistantVoiceToggle" type="button" aria-label="Start hands-free voice chat">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 10v4m4-8v12m5-15v18m5-13v8m4-5v2"/></svg>
@@ -1204,11 +1204,82 @@
       speakSegments([{ text, locale: languageSpeech[activeLanguage].locale }]);
     }
 
+    const fallbackVocabulary = {
+      French: [
+        ['bonjour', 'hello or good morning', 'bohn-ZHOOR'],
+        ['bonsoir', 'good evening', 'bohn-SWAHR'],
+        ['merci', 'thank you', 'mehr-SEE'],
+        ['salut', 'hi or bye', 'sah-LOO'],
+        ['oui', 'yes', 'WEE'],
+        ['non', 'no', 'NOHN'],
+        ['café', 'coffee or café', 'kah-FAY'],
+        ['pain', 'bread', 'PAN'],
+        ['eau', 'water', 'OH'],
+        ['ami', 'friend', 'ah-MEE'],
+        ['manger', 'to eat', 'mahn-ZHAY'],
+        ['boire', 'to drink', 'BWAHR'],
+      ],
+      Arabic: arabicWords.map(word => [word.arabic, word.meaning, word.transliteration]),
+      English: [
+        ['hello', 'a friendly greeting', 'heh-LOH'],
+        ['good morning', 'a greeting used in the morning', 'good MOR-ning'],
+        ['good evening', 'a greeting used in the evening', 'good EEV-ning'],
+        ['goodbye', 'a friendly way to leave', 'good-BYE'],
+        ['thank you', 'an expression of gratitude', 'THANK-yoo'],
+        ['please', 'a polite request word', 'PLEEZ'],
+        ['yes', 'a word used to agree', 'YES'],
+        ['no', 'a word used to disagree', 'NOH'],
+        ['water', 'the clear liquid we drink', 'WAW-ter'],
+        ['friend', 'a person you know and like', 'FREND'],
+        ['family', 'a group of related people', 'FAM-uh-lee'],
+        ['learn', 'to gain knowledge or a skill', 'LURN'],
+      ],
+    };
+
+    function getFallbackReply(text) {
+      const language = languageSpeech[activeLanguage];
+      const normalized = text.toLocaleLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/[أإآ]/g, 'ا');
+      const matches = fallbackVocabulary[activeLanguage].filter(([word]) => {
+        const normalizedWord = word.toLocaleLowerCase()
+          .normalize('NFD')
+          .replace(/[\u0300-\u036f]/g, '')
+          .replace(/[أإآ]/g, 'ا');
+        return normalized.includes(normalizedWord);
+      }).slice(0, 4);
+
+      if (matches.length) {
+        const explanation = matches.map(([word, meaning, pronunciation]) =>
+          `${word} means ${meaning}. It is pronounced ${pronunciation}.`
+        ).join(' ');
+        return `Brother, ${explanation}`;
+      }
+
+      const question = /how are you|comment.*va|كيف حالك|what.*\?|ماذا/.test(normalized);
+      if (question) {
+        return activeLanguage === 'Arabic'
+          ? 'الحمد لله، بخير يا أخي. وأنت؟'
+          : activeLanguage === 'French'
+            ? 'Je vais bien, mon frère. Et toi ?'
+            : 'I’m doing well, brother. How are you?';
+      }
+
+      return `Brother, I heard “${text}.” Try saying ${language.phrase}, or ask me about a word in ${activeLanguage}.`;
+    }
+
     async function replyToLearner(text, speakOutLoud = false) {
       if (!assistantApiUrl) {
-        const message = 'Mosaad’s AI isn’t connected yet. Follow AI_SETUP.md to deploy the private AI connection.';
+        const message = getFallbackReply(text);
         addAssistantMessage('tutor', message);
-        setAssistantStatus(message, 'error');
+        conversationHistory.push({ role: 'user', content: text });
+        conversationHistory.push({ role: 'assistant', content: message });
+        if (speakOutLoud) {
+          speakSegments([{ text: message, locale: languageSpeech[activeLanguage].locale }]);
+        } else {
+          setAssistantStatus('Mosaad replied. Keep chatting whenever you like.');
+        }
         return;
       }
 
@@ -1342,10 +1413,6 @@
     }
 
     function startVoiceSession() {
-      if (!assistantApiUrl) {
-        setAssistantStatus('Mosaad’s AI isn’t connected yet. Follow AI_SETUP.md to connect it.', 'error');
-        return;
-      }
       if (!SpeechRecognition) {
         setAssistantStatus('Voice input is not supported here. You can type a message instead.', 'error');
         return;

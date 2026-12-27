@@ -1,4 +1,4 @@
-const CACHE_NAME = "lingua-static-v1";
+const CACHE_NAME = "lingua-static-v2";
 const PRECACHE_FILES = [
   "./",
   "./index.html",
